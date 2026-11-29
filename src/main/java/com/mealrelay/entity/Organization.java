@@ -1,0 +1,160 @@
+package com.mealrelay.entity;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+import java.math.BigDecimal;
+import java.time.Instant;
+
+/** Profile of a donor or recipient organization. Separate from the login identity ({@link User}). */
+@Entity
+@Table(name = "organizations")
+public class Organization extends BaseEntity {
+
+    @NotBlank
+    @Size(max = 150)
+    @Column(nullable = false, length = 150)
+    private String name;
+
+    @NotNull
+    @Enumerated(EnumType.STRING)
+    @Column(name = "organization_type", nullable = false, length = 20)
+    private OrganizationType organizationType;
+
+    @NotNull
+    @Enumerated(EnumType.STRING)
+    @Column(name = "verification_status", nullable = false, length = 20)
+    private VerificationStatus verificationStatus = VerificationStatus.PENDING;
+
+    @Column(name = "verified_at")
+    private Instant verifiedAt;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "verified_by_user_id")
+    private User verifiedBy;
+
+    @NotBlank
+    @Size(max = 200)
+    @Column(name = "address_line", nullable = false, length = 200)
+    private String addressLine;
+
+    @NotBlank
+    @Size(max = 100)
+    @Column(nullable = false, length = 100)
+    private String city;
+
+    @Size(max = 20)
+    @Column(name = "postal_code", length = 20)
+    private String postalCode;
+
+    @DecimalMin("-90")
+    @DecimalMax("90")
+    @Column(precision = 9, scale = 6)
+    private BigDecimal latitude;
+
+    @DecimalMin("-180")
+    @DecimalMax("180")
+    @Column(precision = 9, scale = 6)
+    private BigDecimal longitude;
+
+    /** Organization (not personal) contact number used to arrange pickups. */
+    @Size(max = 30)
+    @Column(name = "contact_phone", length = 30)
+    private String contactPhone;
+
+    protected Organization() {
+    }
+
+    public Organization(String name, OrganizationType organizationType, String addressLine, String city) {
+        this.name = name;
+        this.organizationType = organizationType;
+        this.addressLine = addressLine;
+        this.city = city;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public OrganizationType getOrganizationType() {
+        return organizationType;
+    }
+
+    public VerificationStatus getVerificationStatus() {
+        return verificationStatus;
+    }
+
+    public Instant getVerifiedAt() {
+        return verifiedAt;
+    }
+
+    public User getVerifiedBy() {
+        return verifiedBy;
+    }
+
+    /** Records an admin decision. The approval workflow itself arrives in Phase 2. */
+    public void markVerification(VerificationStatus status, User admin, Instant at) {
+        this.verificationStatus = status;
+        this.verifiedBy = admin;
+        this.verifiedAt = at;
+    }
+
+    public String getAddressLine() {
+        return addressLine;
+    }
+
+    public void setAddressLine(String addressLine) {
+        this.addressLine = addressLine;
+    }
+
+    public String getCity() {
+        return city;
+    }
+
+    public void setCity(String city) {
+        this.city = city;
+    }
+
+    public String getPostalCode() {
+        return postalCode;
+    }
+
+    public void setPostalCode(String postalCode) {
+        this.postalCode = postalCode;
+    }
+
+    public BigDecimal getLatitude() {
+        return latitude;
+    }
+
+    public BigDecimal getLongitude() {
+        return longitude;
+    }
+
+    public void setCoordinates(BigDecimal latitude, BigDecimal longitude) {
+        this.latitude = latitude;
+        this.longitude = longitude;
+    }
+
+    public String getContactPhone() {
+        return contactPhone;
+    }
+
+    public void setContactPhone(String contactPhone) {
+        this.contactPhone = contactPhone;
+    }
+}

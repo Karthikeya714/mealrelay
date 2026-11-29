@@ -1,0 +1,25 @@
+# Build output
+target/
+
+# Secrets and local config
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# IDEs
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+
+# OS / logs
+.DS_Store
+Thumbs.db
+*.log
+
+# Claude Code local settings
+.claude/

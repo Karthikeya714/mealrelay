@@ -1,0 +1,16 @@
+.hero {
+  padding: 5rem 0;
+  background: linear-gradient(135deg, #f1f8f3 0%, #ffffff 100%);
+}
+
+.step-number {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  background: #198754;
+  color: #fff;
+}

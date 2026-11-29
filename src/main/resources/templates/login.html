@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Sign in')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<main class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6 col-lg-5">
+            <h1 class="h3 mb-4">Sign in</h1>
+
+            <div class="alert alert-danger" role="alert" th:if="${param.error}">
+                Sign-in failed. Check your email and password and try again.
+            </div>
+            <div class="alert alert-success" role="status" th:if="${param.logout}">
+                You have been signed out.
+            </div>
+            <div class="alert alert-success" role="status" th:if="${param.registered}">
+                Account created. Please sign in. Recipient organizations must be verified by an administrator
+                before they can accept donations.
+            </div>
+
+            <form th:action="@{/login}" method="post" novalidate>
+                <div class="mb-3">
+                    <label for="email" class="form-label">Email</label>
+                    <input type="email" class="form-control" id="email" name="email" autocomplete="username" required>
+                </div>
+                <div class="mb-3">
+                    <label for="password" class="form-label">Password</label>
+                    <input type="password" class="form-control" id="password" name="password"
+                           autocomplete="current-password" required>
+                </div>
+                <button type="submit" class="btn btn-success w-100">Sign in</button>
+            </form>
+            <p class="mt-3 small">No account yet? <a th:href="@{/register}">Register</a></p>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

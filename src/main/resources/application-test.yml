@@ -1,0 +1,9 @@
+# Test profile: persistence tests run against a real PostgreSQL database (not an in-memory
+# substitute) so constraints, partial indexes and column types behave exactly like production.
+# Use a dedicated, disposable database; the tests roll back, but Flyway creates the schema in it.
+# Testcontainers is introduced in Phase 5.
+spring:
+  datasource:
+    url: ${TEST_DB_URL:jdbc:postgresql://localhost:5432/mealrelay_test}
+    username: ${TEST_DB_USERNAME}
+    password: ${TEST_DB_PASSWORD}

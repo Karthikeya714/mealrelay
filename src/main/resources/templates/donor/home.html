@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Donor home')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<main class="container py-5">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+        <div>
+            <h1 class="h3 mb-1">Welcome, <span sec:authentication="principal.displayName">Donor</span></h1>
+            <p class="text-body-secondary mb-0">Your surplus-food listings at a glance.</p>
+        </div>
+        <a class="btn btn-success" th:href="@{/donor/donations/new}">New donation</a>
+    </div>
+
+    <p class="text-body-secondary" th:if="${total == 0}">
+        You have no donations yet. Create your first one to get started.
+    </p>
+
+    <div class="row g-3">
+        <div class="col-6 col-md-3" th:each="s : ${statuses}">
+            <a class="card text-decoration-none h-100"
+               th:href="@{/donor/donations(status=${s.name()})}">
+                <div class="card-body">
+                    <div class="display-6" th:text="${counts.get(s)}">0</div>
+                    <div class="text-body-secondary" th:text="${s.label}">Status</div>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    <p class="mt-4">
+        <a th:href="@{/donor/donations}">See all my donations</a>
+    </p>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

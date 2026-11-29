@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Recipient home')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<main class="container py-5">
+    <h1 class="h3">Welcome, <span sec:authentication="principal.displayName">Recipient</span></h1>
+
+    <h2 class="h5 mt-4">Organization verification</h2>
+    <div th:switch="${verificationStatus != null ? verificationStatus.name() : 'NONE'}">
+        <div th:case="'VERIFIED'" class="alert alert-success" role="status">
+            Your organization is <strong>verified</strong>. You will be able to reserve donations once they are available.
+        </div>
+        <div th:case="'PENDING'" class="alert alert-warning" role="status">
+            Your organization is <strong>awaiting verification</strong> by an administrator.
+            You cannot accept donations until it is verified.
+        </div>
+        <div th:case="'REJECTED'" class="alert alert-danger" role="status">
+            Your organization was <strong>not verified</strong>. You cannot accept donations.
+        </div>
+        <div th:case="'SUSPENDED'" class="alert alert-danger" role="status">
+            Your organization is <strong>suspended</strong>. You cannot accept donations.
+        </div>
+        <div th:case="*" class="alert alert-danger" role="status">
+            No organization is linked to your account.
+        </div>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

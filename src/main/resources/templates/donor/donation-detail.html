@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Donation')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<main class="container py-5">
+    <p class="mb-2"><a th:href="@{/donor/donations}">&larr; My donations</a></p>
+
+    <th:block th:replace="~{fragments/layout :: flash}"></th:block>
+
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+        <div>
+            <h1 class="h3 mb-1" th:text="${donation.title}">Title</h1>
+            <th:block th:replace="~{fragments/layout :: statusBadge(${donation.status})}"></th:block>
+            <span class="badge text-bg-warning" th:if="${donation.deadlinePassed}">Pickup deadline has passed</span>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-outline-secondary" th:if="${donation.editable}"
+               th:href="@{/donor/donations/{id}/edit(id=${donation.id})}">Edit</a>
+            <form th:if="${donation.publishable}" th:action="@{/donor/donations/{id}/publish(id=${donation.id})}"
+                  method="post" class="m-0">
+                <button type="submit" class="btn btn-success">Publish</button>
+            </form>
+            <form th:if="${donation.cancellable}" th:action="@{/donor/donations/{id}/cancel(id=${donation.id})}"
+                  method="post" class="m-0">
+                <button type="submit" class="btn btn-outline-danger">Cancel donation</button>
+            </form>
+        </div>
+    </div>
+
+    <p class="text-body-secondary" th:if="${!donation.editable}">
+        This donation can no longer be edited.
+    </p>
+    <p class="text-body-secondary" th:if="${donation.publishable}">
+        This is a draft. Recipients cannot see it until you publish it.
+    </p>
+
+    <dl class="row">
+        <dt class="col-sm-3">Description</dt>
+        <dd class="col-sm-9" th:text="${donation.description != null ? donation.description : '-'}">-</dd>
+
+        <dt class="col-sm-3">Category</dt>
+        <dd class="col-sm-9" th:text="${donation.foodCategory.label}">Category</dd>
+
+        <dt class="col-sm-3">Quantity</dt>
+        <dd class="col-sm-9"><span th:text="${donation.quantity}">1</span> <span th:text="${donation.unit.label}">kg</span></dd>
+
+        <dt class="col-sm-3">Prepared at</dt>
+        <dd class="col-sm-9"><span th:text="${#temporals.format(donation.preparedAt, 'dd MMM yyyy HH:mm')}">date</span>
+            (<span th:text="${timeZone}">UTC</span>)</dd>
+
+        <dt class="col-sm-3">Storage</dt>
+        <dd class="col-sm-9" th:text="${donation.storageRequirement.label}">Storage</dd>
+
+        <dt class="col-sm-3">Handling notes</dt>
+        <dd class="col-sm-9" th:text="${donation.handlingNotes != null ? donation.handlingNotes : '-'}">-</dd>
+
+        <dt class="col-sm-3">Allergens</dt>
+        <dd class="col-sm-9" th:text="${donation.allergenInfo != null ? donation.allergenInfo : '-'}">-</dd>
+
+        <dt class="col-sm-3">Latest safe pickup</dt>
+        <dd class="col-sm-9"><span th:text="${#temporals.format(donation.pickupDeadline, 'dd MMM yyyy HH:mm')}">date</span>
+            (<span th:text="${timeZone}">UTC</span>)</dd>
+
+        <dt class="col-sm-3">Pickup location</dt>
+        <dd class="col-sm-9">
+            <span th:text="${donation.pickupAddressLine}">Address</span>,
+            <span th:text="${donation.pickupCity}">City</span>
+            <span th:if="${donation.pickupPostalCode != null}" th:text="${donation.pickupPostalCode}"></span>
+        </dd>
+    </dl>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

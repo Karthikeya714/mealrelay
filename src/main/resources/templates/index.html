@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Food surplus rescue')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<header class="hero">
+    <div class="container">
+        <h1 class="display-5 fw-bold">Move surplus food to people who need it, before it is too late.</h1>
+        <p class="lead col-lg-8">
+            MealRelay helps food donors coordinate with verified recipient organizations and volunteers
+            so suitable surplus food is collected and distributed safely before its pickup deadline.
+        </p>
+        <div class="d-flex gap-2 mb-3" sec:authorize="isAnonymous()">
+            <a class="btn btn-success" th:href="@{/register}">Create an account</a>
+            <a class="btn btn-outline-success" th:href="@{/login}">Sign in</a>
+        </div>
+        <div class="mb-3" sec:authorize="isAuthenticated()">
+            <a class="btn btn-success" th:href="@{/dashboard}">Go to my home page</a>
+        </div>
+        <div class="alert alert-secondary col-lg-8" role="status">
+            MealRelay is under development. Donation features arrive in later phases.
+        </div>
+    </div>
+</header>
+
+<main class="container py-5">
+    <h2 class="h3 mb-4">How it will work</h2>
+    <div class="row g-4">
+        <div class="col-md-6 col-lg-4">
+            <span class="step-number mb-2">1</span>
+            <h3 class="h5">Donors publish</h3>
+            <p class="text-body-secondary">Quantity, preparation time, storage needs, pickup location and deadline.</p>
+        </div>
+        <div class="col-md-6 col-lg-4">
+            <span class="step-number mb-2">2</span>
+            <h3 class="h5">Recipients reserve</h3>
+            <p class="text-body-secondary">Verified organizations find suitable donations and reserve one.</p>
+        </div>
+        <div class="col-md-6 col-lg-4">
+            <span class="step-number mb-2">3</span>
+            <h3 class="h5">Volunteers collect</h3>
+            <p class="text-body-secondary">A volunteer accepts the pickup and handover is confirmed.</p>
+        </div>
+    </div>
+
+    <p class="small text-body-secondary mt-5 mb-0">
+        Food safety comes first: donors must give accurate handling details, and unsuitable food can be rejected.
+    </p>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

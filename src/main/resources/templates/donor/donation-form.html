@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head(${editing} ? 'Edit donation' : 'New donation')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<main class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <h1 class="h3 mb-1" th:text="${editing} ? 'Edit donation' : 'New donation'">New donation</h1>
+            <p class="text-body-secondary">
+                Times are in <strong th:text="${timeZone}">UTC</strong> time. Your listing is saved as a draft
+                first; you publish it from the next page.
+            </p>
+
+            <div class="alert alert-danger" role="alert" th:if="${#fields.hasErrors('${form.*}')}">
+                Please correct the highlighted fields.
+            </div>
+
+            <form th:action="${editing} ? @{/donor/donations/{id}(id=${donationId})} : @{/donor/donations}"
+                  th:object="${form}" method="post" novalidate>
+
+                <h2 class="h5 mt-2">The food</h2>
+                <div class="mb-3">
+                    <label for="title" class="form-label">Title</label>
+                    <input type="text" class="form-control" id="title" th:field="*{title}"
+                           th:errorclass="is-invalid" maxlength="150">
+                    <div class="invalid-feedback" th:errors="*{title}"></div>
+                </div>
+                <div class="mb-3">
+                    <label for="description" class="form-label">Description (optional)</label>
+                    <textarea class="form-control" id="description" th:field="*{description}"
+                              th:errorclass="is-invalid" rows="3" maxlength="1000"></textarea>
+                    <div class="invalid-feedback" th:errors="*{description}"></div>
+                </div>
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <label for="foodCategory" class="form-label">Category</label>
+                        <select class="form-select" id="foodCategory" th:field="*{foodCategory}"
+                                th:errorclass="is-invalid">
+                            <option value="">Choose...</option>
+                            <option th:each="c : ${categories}" th:value="${c.name()}" th:text="${c.label}">Category</option>
+                        </select>
+                        <div class="invalid-feedback" th:errors="*{foodCategory}"></div>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label for="quantity" class="form-label">Quantity</label>
+                        <input type="text" inputmode="decimal" class="form-control" id="quantity"
+                               th:field="*{quantity}" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{quantity}"></div>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label for="unit" class="form-label">Unit</label>
+                        <select class="form-select" id="unit" th:field="*{unit}" th:errorclass="is-invalid">
+                            <option value="">Choose...</option>
+                            <option th:each="u : ${units}" th:value="${u.name()}" th:text="${u.label}">Unit</option>
+                        </select>
+                        <div class="invalid-feedback" th:errors="*{unit}"></div>
+                    </div>
+                </div>
+
+                <h2 class="h5 mt-3">Food safety</h2>
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="preparedAt" class="form-label">Prepared at</label>
+                        <input type="datetime-local" class="form-control" id="preparedAt" th:field="*{preparedAt}"
+                               th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{preparedAt}"></div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label for="storageRequirement" class="form-label">Must be stored</label>
+                        <select class="form-select" id="storageRequirement" th:field="*{storageRequirement}"
+                                th:errorclass="is-invalid">
+                            <option value="">Choose...</option>
+                            <option th:each="s : ${storageRequirements}" th:value="${s.name()}"
+                                    th:text="${s.label}">Storage</option>
+                        </select>
+                        <div class="invalid-feedback" th:errors="*{storageRequirement}"></div>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label for="handlingNotes" class="form-label">Handling notes</label>
+                    <textarea class="form-control" id="handlingNotes" th:field="*{handlingNotes}"
+                              th:errorclass="is-invalid" rows="2" maxlength="1000"></textarea>
+                    <div class="form-text">How the food was prepared and kept so far. Required before publishing.</div>
+                    <div class="invalid-feedback" th:errors="*{handlingNotes}"></div>
+                </div>
+                <div class="mb-3">
+                    <label for="allergenInfo" class="form-label">Allergens</label>
+                    <input type="text" class="form-control" id="allergenInfo" th:field="*{allergenInfo}"
+                           th:errorclass="is-invalid" maxlength="500">
+                    <div class="form-text">For example "contains milk and nuts". Write "None" if there are none. Required before publishing.</div>
+                    <div class="invalid-feedback" th:errors="*{allergenInfo}"></div>
+                </div>
+                <div class="mb-3">
+                    <label for="pickupDeadline" class="form-label">Latest safe pickup time</label>
+                    <input type="datetime-local" class="form-control" id="pickupDeadline" th:field="*{pickupDeadline}"
+                           th:errorclass="is-invalid">
+                    <div class="invalid-feedback" th:errors="*{pickupDeadline}"></div>
+                </div>
+
+                <h2 class="h5 mt-3">Pickup location</h2>
+                <div class="mb-3">
+                    <label for="pickupAddressLine" class="form-label">Address</label>
+                    <input type="text" class="form-control" id="pickupAddressLine" th:field="*{pickupAddressLine}"
+                           th:errorclass="is-invalid" maxlength="200">
+                    <div class="invalid-feedback" th:errors="*{pickupAddressLine}"></div>
+                </div>
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="pickupCity" class="form-label">City</label>
+                        <input type="text" class="form-control" id="pickupCity" th:field="*{pickupCity}"
+                               th:errorclass="is-invalid" maxlength="100">
+                        <div class="invalid-feedback" th:errors="*{pickupCity}"></div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label for="pickupPostalCode" class="form-label">Postal code (optional)</label>
+                        <input type="text" class="form-control" id="pickupPostalCode" th:field="*{pickupPostalCode}"
+                               th:errorclass="is-invalid" maxlength="20">
+                        <div class="invalid-feedback" th:errors="*{pickupPostalCode}"></div>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="pickupLatitude" class="form-label">Latitude (optional)</label>
+                        <input type="text" inputmode="decimal" class="form-control" id="pickupLatitude"
+                               th:field="*{pickupLatitude}" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{pickupLatitude}"></div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label for="pickupLongitude" class="form-label">Longitude (optional)</label>
+                        <input type="text" inputmode="decimal" class="form-control" id="pickupLongitude"
+                               th:field="*{pickupLongitude}" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{pickupLongitude}"></div>
+                    </div>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-success"
+                            th:text="${editing} ? 'Save changes' : 'Save draft'">Save draft</button>
+                    <a class="btn btn-outline-secondary"
+                       th:href="${editing} ? @{/donor/donations/{id}(id=${donationId})} : @{/donor/donations}">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

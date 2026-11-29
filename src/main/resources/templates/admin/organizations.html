@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Verify organizations')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<main class="container py-5">
+    <h1 class="h3 mb-3">Recipient organizations awaiting verification</h1>
+
+    <div class="alert alert-success" role="status" th:if="${success}" th:text="${success}"></div>
+    <div class="alert alert-danger" role="alert" th:if="${error}" th:text="${error}"></div>
+
+    <p class="text-body-secondary" th:if="${#lists.isEmpty(pending)}">No organizations are waiting for verification.</p>
+
+    <div class="table-responsive" th:unless="${#lists.isEmpty(pending)}">
+        <table class="table align-middle">
+            <thead>
+            <tr>
+                <th scope="col">Organization</th>
+                <th scope="col">Address</th>
+                <th scope="col">Contact</th>
+                <th scope="col">Registered</th>
+                <th scope="col"><span class="visually-hidden">Actions</span></th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="org : ${pending}">
+                <td th:text="${org.name}">Org</td>
+                <td><span th:text="${org.addressLine}">Address</span>, <span th:text="${org.city}">City</span></td>
+                <td>
+                    <span th:text="${org.contactName}">Name</span><br>
+                    <span class="small text-body-secondary" th:text="${org.contactEmail}">email</span>
+                </td>
+                <td th:text="${#temporals.format(org.registeredAt, 'yyyy-MM-dd HH:mm')}">date</td>
+                <td class="text-nowrap">
+                    <form th:action="@{/admin/organizations/{id}/verify(id=${org.id})}" method="post" class="d-inline">
+                        <button type="submit" class="btn btn-success btn-sm">Verify</button>
+                    </form>
+                    <form th:action="@{/admin/organizations/{id}/reject(id=${org.id})}" method="post" class="d-inline">
+                        <button type="submit" class="btn btn-outline-danger btn-sm">Reject</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

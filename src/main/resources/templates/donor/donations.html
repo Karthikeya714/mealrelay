@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('My donations')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<main class="container py-5">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <h1 class="h3 mb-0">My donations</h1>
+        <a class="btn btn-success" th:href="@{/donor/donations/new}">New donation</a>
+    </div>
+
+    <th:block th:replace="~{fragments/layout :: flash}"></th:block>
+
+    <form method="get" th:action="@{/donor/donations}" class="row g-2 align-items-end mb-4">
+        <div class="col-6 col-md-2">
+            <label for="status" class="form-label small mb-1">Status</label>
+            <select class="form-select form-select-sm" id="status" name="status">
+                <option value="">All</option>
+                <option th:each="s : ${statuses}" th:value="${s.name()}" th:text="${s.label}"
+                        th:selected="${criteria.status() == s}">Status</option>
+            </select>
+        </div>
+        <div class="col-6 col-md-2">
+            <label for="category" class="form-label small mb-1">Category</label>
+            <select class="form-select form-select-sm" id="category" name="category">
+                <option value="">All</option>
+                <option th:each="c : ${categories}" th:value="${c.name()}" th:text="${c.label}"
+                        th:selected="${criteria.foodCategory() == c}">Category</option>
+            </select>
+        </div>
+        <div class="col-12 col-md-3">
+            <label for="q" class="form-label small mb-1">Title contains</label>
+            <input type="text" class="form-control form-control-sm" id="q" name="q" maxlength="100"
+                   th:value="${criteria.text()}">
+        </div>
+        <div class="col-6 col-md-2">
+            <label for="sort" class="form-label small mb-1">Sort by</label>
+            <select class="form-select form-select-sm" id="sort" name="sort">
+                <option th:each="o : ${sorts}" th:value="${o.name()}" th:text="${o.label}"
+                        th:selected="${criteria.sort() == o}">Sort</option>
+            </select>
+        </div>
+        <div class="col-6 col-md-1">
+            <label for="dir" class="form-label small mb-1">Order</label>
+            <select class="form-select form-select-sm" id="dir" name="dir">
+                <option value="desc" th:selected="${criteria.descending()}">Desc</option>
+                <option value="asc" th:selected="${!criteria.descending()}">Asc</option>
+            </select>
+        </div>
+        <div class="col-12 col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-outline-success btn-sm">Apply</button>
+            <a class="btn btn-outline-secondary btn-sm" th:href="@{/donor/donations}">Reset</a>
+        </div>
+    </form>
+
+    <p class="text-body-secondary" th:if="${page.empty}">No donations match.</p>
+
+    <div class="table-responsive" th:unless="${page.empty}">
+        <table class="table align-middle">
+            <thead>
+            <tr>
+                <th scope="col">Title</th>
+                <th scope="col">Category</th>
+                <th scope="col">Quantity</th>
+                <th scope="col">Pickup deadline (<span th:text="${timeZone}">UTC</span>)</th>
+                <th scope="col">Status</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="d : ${page.content}">
+                <td><a th:href="@{/donor/donations/{id}(id=${d.id})}" th:text="${d.title}">Title</a></td>
+                <td th:text="${d.foodCategory.label}">Category</td>
+                <td><span th:text="${d.quantity}">1</span> <span th:text="${d.unit.label}">kg</span></td>
+                <td>
+                    <span th:text="${#temporals.format(d.pickupDeadline, 'dd MMM yyyy HH:mm')}">date</span>
+                    <span class="badge text-bg-warning" th:if="${d.deadlinePassed}">Deadline passed</span>
+                </td>
+                <td><th:block th:replace="~{fragments/layout :: statusBadge(${d.status})}"></th:block></td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <nav aria-label="Pages" th:if="${page.totalPages > 1}">
+        <ul class="pagination">
+            <li class="page-item" th:classappend="${page.first} ? 'disabled'">
+                <a class="page-link"
+                   th:href="@{/donor/donations(status=${criteria.status()},category=${criteria.foodCategory()},q=${criteria.text()},sort=${criteria.sort().name()},dir=${criteria.descending() ? 'desc' : 'asc'},size=${criteria.size()},page=${page.number - 1})}">Previous</a>
+            </li>
+            <li class="page-item" th:each="i : ${#numbers.sequence(0, page.totalPages - 1)}"
+                th:classappend="${i == page.number} ? 'active'">
+                <a class="page-link" th:text="${i + 1}"
+                   th:href="@{/donor/donations(status=${criteria.status()},category=${criteria.foodCategory()},q=${criteria.text()},sort=${criteria.sort().name()},dir=${criteria.descending() ? 'desc' : 'asc'},size=${criteria.size()},page=${i})}">1</a>
+            </li>
+            <li class="page-item" th:classappend="${page.last} ? 'disabled'">
+                <a class="page-link"
+                   th:href="@{/donor/donations(status=${criteria.status()},category=${criteria.foodCategory()},q=${criteria.text()},sort=${criteria.sort().name()},dir=${criteria.descending() ? 'desc' : 'asc'},size=${criteria.size()},page=${page.number + 1})}">Next</a>
+            </li>
+        </ul>
+    </nav>
+    <p class="small text-body-secondary" th:unless="${page.empty}">
+        <span th:text="${page.totalElements}">0</span> donation(s) in total.
+    </p>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

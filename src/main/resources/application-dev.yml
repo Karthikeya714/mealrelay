@@ -1,0 +1,19 @@
+# Development profile. Credentials come from environment variables or a local .env file.
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/mealrelay}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+  thymeleaf:
+    cache: false
+
+server:
+  servlet:
+    session:
+      cookie:
+        # Plain http://localhost cannot send Secure cookies, so login would not work with the default.
+        secure: false
+
+logging:
+  level:
+    com.mealrelay: DEBUG
