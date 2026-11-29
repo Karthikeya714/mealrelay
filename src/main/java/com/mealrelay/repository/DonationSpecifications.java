@@ -3,6 +3,8 @@ package com.mealrelay.repository;
 import com.mealrelay.entity.DonationStatus;
 import com.mealrelay.entity.FoodCategory;
 import com.mealrelay.entity.FoodDonation;
+import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.Locale;
 import org.springframework.data.jpa.domain.Specification;
 
@@ -32,5 +34,22 @@ public final class DonationSpecifications {
         String escaped = text.toLowerCase(Locale.ROOT)
                 .replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
         return (root, query, cb) -> cb.like(cb.lower(root.get("title")), "%" + escaped + "%", '\\');
+    }
+
+    /** Pickup deadline strictly later than the given moment (so a deadline equal to "now" has passed). */
+    public static Specification<FoodDonation> deadlineAfter(Instant moment) {
+        return (root, query, cb) -> cb.greaterThan(root.get("pickupDeadline"), moment);
+    }
+
+    public static Specification<FoodDonation> deadlineAtOrBefore(Instant moment) {
+        return moment == null ? null : (root, query, cb) -> cb.lessThanOrEqualTo(root.get("pickupDeadline"), moment);
+    }
+
+    public static Specification<FoodDonation> quantityAtLeast(BigDecimal minimum) {
+        return minimum == null ? null : (root, query, cb) -> cb.greaterThanOrEqualTo(root.get("quantity"), minimum);
+    }
+
+    public static Specification<FoodDonation> quantityAtMost(BigDecimal maximum) {
+        return maximum == null ? null : (root, query, cb) -> cb.lessThanOrEqualTo(root.get("quantity"), maximum);
     }
 }

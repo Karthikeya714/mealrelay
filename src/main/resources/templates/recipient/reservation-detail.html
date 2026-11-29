@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Reservation')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<main class="container py-5">
+    <a class="small" th:href="@{/recipient/reservations}">&larr; My reservations</a>
+    <th:block th:replace="~{fragments/layout :: flash}"></th:block>
+
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mt-2 mb-3">
+        <h1 class="h3 mb-0" th:text="${reservation.donationTitle}">Title</h1>
+        <span th:switch="${reservation.status.name()}">
+            <span th:case="'ACTIVE'" class="badge text-bg-success fs-6">Reserved for you</span>
+            <span th:case="'CANCELLED'" class="badge text-bg-secondary fs-6">Released</span>
+            <span th:case="'EXPIRED'" class="badge text-bg-warning fs-6">Expired</span>
+            <span th:case="*" class="badge text-bg-dark fs-6">Fulfilled</span>
+        </span>
+    </div>
+
+    <div class="alert alert-info" role="status" th:if="${reservation.status.name() == 'ACTIVE'}">
+        Please collect this food before
+        <strong th:text="${#temporals.format(reservation.pickupDeadline, 'dd MMM yyyy HH:mm')}">date</strong>
+        (<span th:text="${timeZone}">UTC</span>) and follow your local food-safety rules.
+    </div>
+
+    <dl class="row">
+        <dt class="col-sm-3">Pickup address</dt>
+        <dd class="col-sm-9" th:if="${reservation.addressVisible}">
+            <span th:text="${reservation.pickupAddressLine}">Address</span>,
+            <span th:text="${reservation.pickupCity}">City</span>
+            <span th:if="${reservation.pickupPostalCode != null}" th:text="${reservation.pickupPostalCode}"></span>
+        </dd>
+        <dd class="col-sm-9 text-body-secondary" th:unless="${reservation.addressVisible}">
+            Not shown, because this reservation is closed.
+        </dd>
+        <dt class="col-sm-3">Donor</dt>
+        <dd class="col-sm-9">
+            <span th:text="${reservation.donorName}">Donor</span>
+            <span th:if="${reservation.donorPhone != null}"> &middot; <span th:text="${reservation.donorPhone}">phone</span></span>
+        </dd>
+        <dt class="col-sm-3">Quantity</dt>
+        <dd class="col-sm-9">
+            <span th:text="${reservation.quantity.stripTrailingZeros().toPlainString()}">5</span>
+            <span th:text="${reservation.unit.label}">kg</span>,
+            <span th:text="${reservation.foodCategory.label}">Category</span>
+        </dd>
+        <dt class="col-sm-3">Storage</dt>
+        <dd class="col-sm-9" th:text="${reservation.storageRequirement.label}">Storage</dd>
+        <dt class="col-sm-3">Handling notes</dt>
+        <dd class="col-sm-9" th:text="${reservation.handlingNotes}">Notes</dd>
+        <dt class="col-sm-3">Allergens</dt>
+        <dd class="col-sm-9" th:text="${reservation.allergenInfo}">Allergens</dd>
+        <dt class="col-sm-3">Reserved</dt>
+        <dd class="col-sm-9">
+            <span th:text="${#temporals.format(reservation.reservedAt, 'dd MMM yyyy HH:mm')}">date</span>
+            by <span th:text="${reservation.reservedByName}">Name</span>
+        </dd>
+        <th:block th:if="${reservation.closedAt != null}">
+            <dt class="col-sm-3">Closed</dt>
+            <dd class="col-sm-9">
+                <span th:text="${#temporals.format(reservation.closedAt, 'dd MMM yyyy HH:mm')}">date</span>
+                by <span th:text="${reservation.closedByName}">Name</span>:
+                <span th:text="${reservation.closeReason}">reason</span>
+            </dd>
+        </th:block>
+    </dl>
+
+    <form th:if="${reservation.cancellable}" th:action="@{/recipient/reservations/{id}/cancel(id=${reservation.id})}"
+          method="post" class="row g-2 align-items-end" data-once>
+        <div class="col-md-6">
+            <label for="reason" class="form-label small mb-1">Why are you releasing it? (optional)</label>
+            <input type="text" id="reason" name="reason" class="form-control form-control-sm" maxlength="500">
+        </div>
+        <div class="col-md-3">
+            <button type="submit" class="btn btn-outline-danger btn-sm">Release reservation</button>
+        </div>
+        <div class="form-text">The donation becomes available to other organizations again.</div>
+    </form>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script th:src="@{/js/once.js}"></script>
+</body>
+</html>

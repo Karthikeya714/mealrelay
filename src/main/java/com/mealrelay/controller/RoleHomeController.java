@@ -1,10 +1,8 @@
 package com.mealrelay.controller;
 
 import com.mealrelay.security.MealRelayUserDetails;
-import com.mealrelay.service.RecipientEligibilityService;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 
 /**
@@ -13,12 +11,6 @@ import org.springframework.web.bind.annotation.GetMapping;
  */
 @Controller
 public class RoleHomeController {
-
-    private final RecipientEligibilityService eligibilityService;
-
-    public RoleHomeController(RecipientEligibilityService eligibilityService) {
-        this.eligibilityService = eligibilityService;
-    }
 
     /** Sends the signed-in user to the home page that matches their role. */
     @GetMapping("/dashboard")
@@ -29,12 +21,6 @@ public class RoleHomeController {
             case VOLUNTEER -> "redirect:/volunteer/home";
             case ADMIN -> "redirect:/admin/home";
         };
-    }
-
-    @GetMapping("/recipient/home")
-    public String recipientHome(@AuthenticationPrincipal MealRelayUserDetails user, Model model) {
-        model.addAttribute("verificationStatus", eligibilityService.verificationStatusOf(user.getId()));
-        return "recipient/home";
     }
 
     @GetMapping("/volunteer/home")

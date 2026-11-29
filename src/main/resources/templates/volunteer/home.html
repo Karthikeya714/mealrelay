@@ -3,10 +3,38 @@
 <head th:replace="~{fragments/layout :: head('Volunteer home')}"></head>
 <body>
 <nav th:replace="~{fragments/layout :: navbar}"></nav>
-<main class="container py-5">
-    <h1 class="h3">Welcome, <span sec:authentication="principal.displayName">Volunteer</span></h1>
-    <p class="text-body-secondary">You are signed in as a volunteer.</p>
-    <div class="alert alert-secondary" role="status">Pickup tasks arrive in a later phase.</div>
+
+<header class="dash-hero">
+    <div class="container">
+        <span class="role-pill">&#128666; Volunteer</span>
+        <h1 class="h2">Welcome, <span sec:authentication="principal.displayName">Volunteer</span></h1>
+        <p class="dash-sub">You are signed in as a volunteer.</p>
+    </div>
+</header>
+
+<main class="container dash-body">
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="panel h-100">
+                <div class="empty-state">
+                    <span class="empty-icon" aria-hidden="true">&#128230;</span>
+                    <h2 class="h5">Pickup tasks arrive in a later phase</h2>
+                    <p class="mb-0">Soon you will see reserved donations that need collecting and can accept a pickup.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="panel h-100">
+                <h2 class="h5">How volunteering will work</h2>
+                <ul class="soon-list">
+                    <li><span aria-hidden="true">&#128269;</span><span>Browse pickups waiting for a volunteer</span></li>
+                    <li><span aria-hidden="true">&#9989;</span><span>Accept one that fits your route</span></li>
+                    <li><span aria-hidden="true">&#128205;</span><span>Collect from the donor, deliver to the recipient</span></li>
+                    <li><span aria-hidden="true">&#129309;</span><span>Confirm the handover</span></li>
+                </ul>
+            </div>
+        </div>
+    </div>
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 <th:block th:replace="~{fragments/layout :: scripts}"></th:block>

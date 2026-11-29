@@ -19,13 +19,13 @@ controllers or templates, and are covered by automated tests.
 | --- | --- | --- |
 | DRAFT | AVAILABLE (publish), CANCELLED | Phase 3 |
 | AVAILABLE | RESERVED, CANCELLED, EXPIRED, REJECTED | cancel: Phase 3; others later |
-| RESERVED | AVAILABLE (reservation released), PICKED_UP, EXPIRED | Phases 5, 6, 7 |
+| RESERVED | AVAILABLE (reservation released, or EXPIRED if the deadline passed), PICKED_UP, EXPIRED | release: Phase 5; others Phases 6, 7 |
 | PICKED_UP | COMPLETED | Phase 6 |
 | COMPLETED, EXPIRED, CANCELLED, REJECTED | nothing (final) | - |
 
 Deliberate choices:
 
-- A **reserved donation cannot be cancelled directly.** The reservation must be released first (Phase 5), so a recipient is never left holding a reservation on a cancelled listing.
+- A **reserved donation cannot be cancelled directly.** The donor (or an admin) releases the reservation first, with a reason (Phase 5, see [reservations.md](reservations.md)), so a recipient is never left holding a reservation on a cancelled listing.
 - **Publishing means DRAFT only.** The table also allows RESERVED to AVAILABLE (releasing a reservation), so the publish operation checks for DRAFT explicitly. A test covers this.
 - **Handed-over donations** (PICKED_UP, COMPLETED) can never expire or be cancelled.
 

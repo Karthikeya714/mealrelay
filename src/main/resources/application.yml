@@ -37,3 +37,13 @@ server:
   error:
     include-message: never
     include-stacktrace: never
+
+# Optional tuning of recipient matching (defaults shown; see docs/matching.md).
+# mealrelay:
+#   matching:
+#     weights: {distance: 30, quantity: 20, urgency: 25, category: 15, storage: 10}
+#     default-max-distance-km: 25
+#     average-speed-kmh: 30
+#     pickup-buffer-minutes: 30
+#     urgency-window-hours: 6
+#     max-candidates: 500

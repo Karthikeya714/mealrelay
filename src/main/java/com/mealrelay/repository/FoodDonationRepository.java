@@ -8,6 +8,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -22,4 +23,37 @@ public interface FoodDonationRepository
     /** Rows of {status, count} for one donor; statuses with no donations are absent. */
     @Query("select d.status, count(d) from FoodDonation d where d.donor.id = :donorId group by d.status")
     List<Object[]> countByStatusForDonor(@Param("donorId") Long donorId);
+
+    /**
+     * The atomic claim behind a reservation: one SQL UPDATE that succeeds only if the donation is still
+     * AVAILABLE, its deadline has not passed and nobody changed it since it was read ({@code version}).
+     * PostgreSQL locks the row for the UPDATE, so a second concurrent claim waits, then re-checks the
+     * condition against the committed row and matches nothing.
+     *
+     * @return 1 if this call claimed the donation, 0 if it did not
+     */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("""
+            update FoodDonation d
+               set d.status = :reserved, d.version = d.version + 1, d.updatedAt = :now
+             where d.id = :id and d.status = :available and d.pickupDeadline > :now and d.version = :version""")
+    int claim(@Param("id") Long id, @Param("version") long version, @Param("now") Instant now,
+              @Param("reserved") DonationStatus reserved, @Param("available") DonationStatus available);
+
+    default int claimIfAvailable(Long id, long version, Instant now) {
+        return claim(id, version, now, DonationStatus.RESERVED, DonationStatus.AVAILABLE);
+    }
+
+    /** Moves a RESERVED donation to the given status in one conditional UPDATE. @return 1 on success, 0 if it was not RESERVED */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("""
+            update FoodDonation d
+               set d.status = :target, d.version = d.version + 1, d.updatedAt = :now
+             where d.id = :id and d.status = :reserved""")
+    int releaseReserved(@Param("id") Long id, @Param("target") DonationStatus target, @Param("now") Instant now,
+                        @Param("reserved") DonationStatus reserved);
+
+    default int releaseIfReserved(Long id, DonationStatus target, Instant now) {
+        return releaseReserved(id, target, now, DonationStatus.RESERVED);
+    }
 }

@@ -11,9 +11,17 @@
     <link rel="stylesheet" th:href="@{/css/mealrelay.css}">
 </head>
 <body>
-<nav th:fragment="navbar" class="navbar navbar-expand-lg bg-body-tertiary border-bottom">
+<nav th:fragment="navbar" class="navbar navbar-expand-lg mr-navbar">
     <div class="container">
-        <a class="navbar-brand fw-bold text-success" th:href="@{/}">MealRelay</a>
+        <a class="navbar-brand mr-brand" th:href="@{/}">
+            <svg class="mr-brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+                <circle cx="16" cy="16" r="16" fill="#198754"/>
+                <path d="M9 17c0-4.5 3.2-8 7.5-8 2 0 3.700.7 5 2-.3 5.200-3.800 9-9 9-1.300 0-2.400-.3-3.500-.9" fill="#ffffff"/>
+                <path d="M10 23c2-5 5-8 9-10" stroke="#198754" stroke-width="1.600" fill="none" stroke-linecap="round"/>
+                <circle cx="23.500" cy="8.500" r="2.500" fill="#f59e0b"/>
+            </svg>
+            <span>MealRelay</span>
+        </a>
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
                 aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
             <span class="navbar-toggler-icon"></span>
@@ -32,6 +40,15 @@
                 <li class="nav-item" sec:authorize="hasRole('RECIPIENT')">
                     <a class="nav-link" th:href="@{/recipient/home}">Recipient home</a>
                 </li>
+                <li class="nav-item" sec:authorize="hasRole('RECIPIENT')">
+                    <a class="nav-link" th:href="@{/recipient/donations}">Find donations</a>
+                </li>
+                <li class="nav-item" sec:authorize="hasRole('RECIPIENT')">
+                    <a class="nav-link" th:href="@{/recipient/reservations}">My reservations</a>
+                </li>
+                <li class="nav-item" sec:authorize="hasRole('RECIPIENT')">
+                    <a class="nav-link" th:href="@{/recipient/profile}">Matching profile</a>
+                </li>
                 <li class="nav-item" sec:authorize="hasRole('VOLUNTEER')">
                     <a class="nav-link" th:href="@{/volunteer/home}">Volunteer home</a>
                 </li>
@@ -47,7 +64,10 @@
                 <a class="btn btn-success btn-sm" th:href="@{/register}">Register</a>
             </div>
             <div class="d-flex align-items-center gap-2" sec:authorize="isAuthenticated()">
-                <span class="small text-body-secondary" sec:authentication="principal.displayName">Name</span>
+                <span class="mr-user">
+                    <span class="mr-avatar" aria-hidden="true">&#128100;</span>
+                    <span class="small" sec:authentication="principal.displayName">Name</span>
+                </span>
                 <form th:action="@{/logout}" method="post" class="m-0">
                     <button type="submit" class="btn btn-outline-secondary btn-sm">Sign out</button>
                 </form>
@@ -69,7 +89,12 @@
     <span th:case="'CANCELLED'" class="badge text-bg-light border" th:text="${status.label}">Cancelled</span>
     <span th:case="*" class="badge text-bg-danger" th:text="${status.label}">Rejected</span>
 </th:block>
-<footer th:fragment="footer" class="border-top py-3 text-center small text-body-secondary">MealRelay</footer>
+<footer th:fragment="footer" class="mr-footer">
+    <div class="container d-flex flex-wrap justify-content-between gap-2">
+        <span><strong>MealRelay</strong> &middot; Rescue surplus food before it goes to waste.</span>
+        <span>Food safety first: accurate handling details, verified recipients.</span>
+    </div>
+</footer>
 <th:block th:fragment="scripts">
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"
             integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI"

@@ -3,34 +3,58 @@
 <head th:replace="~{fragments/layout :: head('Donor home')}"></head>
 <body>
 <nav th:replace="~{fragments/layout :: navbar}"></nav>
-<main class="container py-5">
-    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
-        <div>
-            <h1 class="h3 mb-1">Welcome, <span sec:authentication="principal.displayName">Donor</span></h1>
-            <p class="text-body-secondary mb-0">Your surplus-food listings at a glance.</p>
-        </div>
-        <a class="btn btn-success" th:href="@{/donor/donations/new}">New donation</a>
-    </div>
 
-    <p class="text-body-secondary" th:if="${total == 0}">
-        You have no donations yet. Create your first one to get started.
-    </p>
+<header class="dash-hero">
+    <div class="container d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+            <span class="role-pill">&#127869; Donor</span>
+            <h1 class="h2">Welcome, <span sec:authentication="principal.displayName">Donor</span></h1>
+            <p class="dash-sub">Your surplus-food listings at a glance.</p>
+        </div>
+        <a class="btn btn-accent btn-lg" th:href="@{/donor/donations/new}">&#10133; New donation</a>
+    </div>
+</header>
+
+<main class="container dash-body">
+    <div class="panel mb-4" th:if="${total == 0}">
+        <div class="empty-state">
+            <span class="empty-icon" aria-hidden="true">&#127858;</span>
+            <h2 class="h5">You have no donations yet</h2>
+            <p>Create your first one to get started. Recipients nearby will see it as soon as you publish.</p>
+            <a class="btn btn-success" th:href="@{/donor/donations/new}">Create your first donation</a>
+        </div>
+    </div>
 
     <div class="row g-3">
         <div class="col-6 col-md-3" th:each="s : ${statuses}">
-            <a class="card text-decoration-none h-100"
+            <a class="stat-card" th:classappend="${'stat-' + #strings.toLowerCase(s.name())}"
                th:href="@{/donor/donations(status=${s.name()})}">
-                <div class="card-body">
-                    <div class="display-6" th:text="${counts.get(s)}">0</div>
-                    <div class="text-body-secondary" th:text="${s.label}">Status</div>
-                </div>
+                <div class="stat-value" th:text="${counts.get(s)}">0</div>
+                <div class="stat-label" th:text="${s.label}">Status</div>
             </a>
         </div>
     </div>
 
-    <p class="mt-4">
-        <a th:href="@{/donor/donations}">See all my donations</a>
-    </p>
+    <div class="row g-3 mt-2">
+        <div class="col-md-6">
+            <a class="card action-card text-decoration-none" th:href="@{/donor/donations}">
+                <span class="action-icon" aria-hidden="true">&#128203;</span>
+                <span>
+                    <span class="action-title d-block">See all my donations</span>
+                    <span class="action-text">Review, edit, publish or cancel listings.</span>
+                </span>
+            </a>
+        </div>
+        <div class="col-md-6">
+            <a class="card action-card text-decoration-none" th:href="@{/donor/donations/new}">
+                <span class="action-icon" aria-hidden="true">&#127857;</span>
+                <span>
+                    <span class="action-title d-block">List surplus food</span>
+                    <span class="action-text">Add quantity, storage needs, pickup place and deadline.</span>
+                </span>
+            </a>
+        </div>
+    </div>
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 <th:block th:replace="~{fragments/layout :: scripts}"></th:block>

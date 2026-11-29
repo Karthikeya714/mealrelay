@@ -156,6 +156,10 @@ public class DonationService {
         User actor = requireActiveUser(actorId);
         FoodDonation donation = loadAuthorized(actor, donationId);
         DonationStatus before = donation.getStatus();
+        if (before == DonationStatus.RESERVED) {
+            throw new InvalidDonationStateException(
+                    "This donation is reserved. Release the reservation first, then cancel the donation.");
+        }
         DonationTransitions.require(before, DonationStatus.CANCELLED);
 
         donation.setStatus(DonationStatus.CANCELLED);

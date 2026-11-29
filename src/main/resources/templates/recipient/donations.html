@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Find donations')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<main class="container py-5">
+    <h1 class="h3 mb-3">Find donations</h1>
+    <th:block th:replace="~{fragments/layout :: flash}"></th:block>
+
+    <div class="alert alert-warning" role="status"
+         th:unless="${verificationStatus != null and verificationStatus.name() == 'VERIFIED'}">
+        Only verified recipient organizations can see available donations.
+        <a th:href="@{/recipient/home}">Check your verification status</a>.
+    </div>
+
+    <th:block th:if="${verificationStatus != null and verificationStatus.name() == 'VERIFIED'}">
+        <div class="alert alert-info" role="status" th:unless="${hasLocation}">
+            Distances are not calculated yet. <a th:href="@{/recipient/profile}">Add your location</a>
+            so nearby donations rank higher and the distance filter works.
+        </div>
+
+        <form method="get" th:action="@{/recipient/donations}" class="row g-2 align-items-end mb-4">
+            <div class="col-6 col-md-3">
+                <label for="category" class="form-label small mb-1">Category</label>
+                <select class="form-select form-select-sm" id="category" name="category">
+                    <option value="">All</option>
+                    <option th:each="c : ${categories}" th:value="${c.name()}" th:text="${c.label}"
+                            th:selected="${criteria.category() == c}">Category</option>
+                </select>
+            </div>
+            <div class="col-6 col-md-2">
+                <label for="minQuantity" class="form-label small mb-1">Quantity at least</label>
+                <input type="number" step="any" min="0" class="form-control form-control-sm" id="minQuantity"
+                       name="minQuantity" th:value="${criteria.minQuantity()}">
+            </div>
+            <div class="col-6 col-md-2">
+                <label for="maxQuantity" class="form-label small mb-1">Quantity at most</label>
+                <input type="number" step="any" min="0" class="form-control form-control-sm" id="maxQuantity"
+                       name="maxQuantity" th:value="${criteria.maxQuantity()}">
+            </div>
+            <div class="col-6 col-md-2">
+                <label for="deadlineWithinHours" class="form-label small mb-1">Deadline within (hours)</label>
+                <input type="number" min="1" class="form-control form-control-sm" id="deadlineWithinHours"
+                       name="deadlineWithinHours" th:value="${criteria.deadlineWithinHours()}">
+            </div>
+            <div class="col-6 col-md-2">
+                <label for="maxDistanceKm" class="form-label small mb-1">Within (km)</label>
+                <input type="number" min="1" class="form-control form-control-sm" id="maxDistanceKm"
+                       name="maxDistanceKm" th:value="${criteria.maxDistanceKm()}">
+            </div>
+            <div class="col-6 col-md-3">
+                <label for="requestedQuantity" class="form-label small mb-1">I need about</label>
+                <div class="input-group input-group-sm">
+                    <input type="number" step="any" min="0" class="form-control" id="requestedQuantity"
+                           name="requestedQuantity" th:value="${criteria.requestedQuantity()}">
+                    <select class="form-select" name="requestedUnit" aria-label="Unit">
+                        <option th:each="u : ${units}" th:value="${u.name()}" th:text="${u.label}"
+                                th:selected="${criteria.requestedUnit() == u}">kg</option>
+                    </select>
+                </div>
+            </div>
+            <div class="col-6 col-md-2">
+                <label for="sort" class="form-label small mb-1">Sort by</label>
+                <select class="form-select form-select-sm" id="sort" name="sort">
+                    <option th:each="o : ${sorts}" th:value="${o.name()}" th:text="${o.label}"
+                            th:selected="${criteria.sort() == o}">Sort</option>
+                </select>
+            </div>
+            <div class="col-12 col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-outline-success btn-sm">Apply</button>
+                <a class="btn btn-outline-secondary btn-sm" th:href="@{/recipient/donations}">Reset</a>
+            </div>
+        </form>
+
+        <p class="small text-body-secondary">
+            Times are shown in <span th:text="${timeZone}">UTC</span>. Distances are straight-line estimates,
+            not driving distances. The exact address is shared when a donation is reserved.
+        </p>
+
+        <p class="text-body-secondary" th:if="${page.empty}">No donations match.</p>
+        <div th:each="r : ${page.content}">
+            <div th:replace="~{fragments/recommendation :: card(${r})}"></div>
+        </div>
+
+        <nav aria-label="Pages" th:if="${page.totalPages > 1}">
+            <ul class="pagination">
+                <li class="page-item" th:classappend="${page.first} ? 'disabled'">
+                    <a class="page-link"
+                       th:href="@{/recipient/donations(category=${criteria.category()},minQuantity=${criteria.minQuantity()},maxQuantity=${criteria.maxQuantity()},deadlineWithinHours=${criteria.deadlineWithinHours()},maxDistanceKm=${criteria.maxDistanceKm()},requestedQuantity=${criteria.requestedQuantity()},requestedUnit=${criteria.requestedUnit()},sort=${criteria.sort().name()},size=${criteria.size()},page=${page.number - 1})}">Previous</a>
+                </li>
+                <li class="page-item" th:each="i : ${#numbers.sequence(0, page.totalPages - 1)}"
+                    th:classappend="${i == page.number} ? 'active'">
+                    <a class="page-link" th:text="${i + 1}"
+                       th:href="@{/recipient/donations(category=${criteria.category()},minQuantity=${criteria.minQuantity()},maxQuantity=${criteria.maxQuantity()},deadlineWithinHours=${criteria.deadlineWithinHours()},maxDistanceKm=${criteria.maxDistanceKm()},requestedQuantity=${criteria.requestedQuantity()},requestedUnit=${criteria.requestedUnit()},sort=${criteria.sort().name()},size=${criteria.size()},page=${i})}">1</a>
+                </li>
+                <li class="page-item" th:classappend="${page.last} ? 'disabled'">
+                    <a class="page-link"
+                       th:href="@{/recipient/donations(category=${criteria.category()},minQuantity=${criteria.minQuantity()},maxQuantity=${criteria.maxQuantity()},deadlineWithinHours=${criteria.deadlineWithinHours()},maxDistanceKm=${criteria.maxDistanceKm()},requestedQuantity=${criteria.requestedQuantity()},requestedUnit=${criteria.requestedUnit()},sort=${criteria.sort().name()},size=${criteria.size()},page=${page.number + 1})}">Next</a>
+                </li>
+            </ul>
+        </nav>
+        <p class="small text-body-secondary" th:unless="${page.empty}">
+            <span th:text="${page.totalElements}">0</span> matching donation(s) in total.
+        </p>
+    </th:block>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

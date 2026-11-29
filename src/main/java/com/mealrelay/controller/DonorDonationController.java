@@ -11,8 +11,10 @@ import com.mealrelay.entity.QuantityUnit;
 import com.mealrelay.entity.StorageRequirement;
 import com.mealrelay.exception.DonationValidationException;
 import com.mealrelay.exception.InvalidDonationStateException;
+import com.mealrelay.exception.ReservationConflictException;
 import com.mealrelay.security.MealRelayUserDetails;
 import com.mealrelay.service.DonationService;
+import com.mealrelay.service.ReservationService;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
@@ -45,10 +47,13 @@ public class DonorDonationController {
             "This donation was changed by someone else just now. Please review it and try again.";
 
     private final DonationService donationService;
+    private final ReservationService reservationService;
     private final ZoneId timeZone;
 
-    public DonorDonationController(DonationService donationService, AppProperties properties) {
+    public DonorDonationController(DonationService donationService, ReservationService reservationService,
+                                   AppProperties properties) {
         this.donationService = donationService;
+        this.reservationService = reservationService;
         this.timeZone = properties.timeZone();
     }
 
@@ -150,6 +155,7 @@ public class DonorDonationController {
     @GetMapping("/donations/{id}")
     public String detail(@AuthenticationPrincipal MealRelayUserDetails user, @PathVariable Long id, Model model) {
         model.addAttribute("donation", donationService.get(user.getId(), id));
+        model.addAttribute("reservations", reservationService.historyForDonation(user.getId(), id));
         return "donor/donation-detail";
     }
 
@@ -221,6 +227,20 @@ public class DonorDonationController {
             redirect.addFlashAttribute("error", CONFLICT_MESSAGE);
         }
         return "redirect:/donor/donations/" + id;
+    }
+
+    /** The donor takes back a reservation (for example the food cannot be handed over). A reason is required. */
+    @PostMapping("/donations/{donationId}/reservations/{reservationId}/release")
+    public String releaseReservation(@AuthenticationPrincipal MealRelayUserDetails user,
+                                     @PathVariable Long donationId, @PathVariable Long reservationId,
+                                     @RequestParam(required = false) String reason, RedirectAttributes redirect) {
+        try {
+            reservationService.cancel(user.getId(), reservationId, reason);
+            redirect.addFlashAttribute("success", "Reservation released. The donation is available again.");
+        } catch (ReservationConflictException e) {
+            redirect.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/donor/donations/" + donationId;
     }
 
     private static void reject(BindingResult bindingResult, DonationValidationException e) {

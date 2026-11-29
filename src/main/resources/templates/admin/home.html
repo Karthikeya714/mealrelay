@@ -3,10 +3,27 @@
 <head th:replace="~{fragments/layout :: head('Admin home')}"></head>
 <body>
 <nav th:replace="~{fragments/layout :: navbar}"></nav>
-<main class="container py-5">
-    <h1 class="h3">Administration</h1>
-    <p class="text-body-secondary">Signed in as <span sec:authentication="principal.displayName">Admin</span>.</p>
-    <a class="btn btn-success" th:href="@{/admin/organizations}">Review organizations awaiting verification</a>
+
+<header class="dash-hero">
+    <div class="container">
+        <span class="role-pill">&#128737; Administrator</span>
+        <h1 class="h2">Administration</h1>
+        <p class="dash-sub">Signed in as <span sec:authentication="principal.displayName">Admin</span>.</p>
+    </div>
+</header>
+
+<main class="container dash-body">
+    <div class="row g-3">
+        <div class="col-md-6">
+            <a class="card action-card text-decoration-none" th:href="@{/admin/organizations}">
+                <span class="action-icon" aria-hidden="true">&#9989;</span>
+                <span>
+                    <span class="action-title d-block">Review organizations awaiting verification</span>
+                    <span class="action-text">Only verified organizations can reserve donations.</span>
+                </span>
+            </a>
+        </div>
+    </div>
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 <th:block th:replace="~{fragments/layout :: scripts}"></th:block>

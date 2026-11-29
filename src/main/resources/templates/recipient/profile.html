@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Matching profile')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<main class="container py-5">
+    <h1 class="h3 mb-1">Matching profile</h1>
+    <p class="text-body-secondary">
+        Tell MealRelay where you are and what you can store, so the donations you see are ones you can
+        actually collect and keep safe. Everything here is optional.
+    </p>
+
+    <th:block th:replace="~{fragments/layout :: flash}"></th:block>
+
+    <div class="alert alert-danger" role="alert" th:if="${#fields.hasErrors('${form.*}')}">
+        Please fix the highlighted fields.
+    </div>
+
+    <form th:action="@{/recipient/profile}" th:object="${form}" method="post" novalidate>
+        <h2 class="h6 mt-3">Location</h2>
+        <div class="row g-3">
+            <div class="col-sm-6">
+                <label for="latitude" class="form-label">Latitude</label>
+                <input type="number" step="any" class="form-control" id="latitude" th:field="*{latitude}"
+                       th:errorclass="is-invalid">
+                <div class="invalid-feedback" th:errors="*{latitude}">Error</div>
+            </div>
+            <div class="col-sm-6">
+                <label for="longitude" class="form-label">Longitude</label>
+                <input type="number" step="any" class="form-control" id="longitude" th:field="*{longitude}"
+                       th:errorclass="is-invalid">
+                <div class="invalid-feedback" th:errors="*{longitude}">Error</div>
+            </div>
+        </div>
+        <div class="form-text">Decimal degrees, for example 18.5204 and 73.8567. Used only to estimate distances.</div>
+
+        <div class="mt-3">
+            <label for="maxTravelKm" class="form-label">Farthest you will travel (km)</label>
+            <input type="number" min="1" max="500" class="form-control" id="maxTravelKm" th:field="*{maxTravelKm}"
+                   th:errorclass="is-invalid">
+            <div class="invalid-feedback" th:errors="*{maxTravelKm}">Error</div>
+            <div class="form-text">Leave empty to use the platform default.</div>
+        </div>
+
+        <h2 class="h6 mt-4">Storage you have</h2>
+        <div class="form-check">
+            <input type="checkbox" class="form-check-input" id="hasRefrigeration" th:field="*{hasRefrigeration}">
+            <label class="form-check-label" for="hasRefrigeration">Refrigerator or cold room</label>
+        </div>
+        <div class="form-check">
+            <input type="checkbox" class="form-check-input" id="hasFreezer" th:field="*{hasFreezer}">
+            <label class="form-check-label" for="hasFreezer">Freezer</label>
+        </div>
+        <div class="form-text">Donations that need equipment you do not have are never shown to you.</div>
+
+        <h2 class="h6 mt-4">Preferred food categories</h2>
+        <div class="form-check form-check-inline" th:each="c : ${categories}">
+            <input type="checkbox" class="form-check-input" th:field="*{preferredCategories}" th:value="${c.name()}">
+            <label class="form-check-label" th:for="${#ids.prev('preferredCategories')}" th:text="${c.label}">Category</label>
+        </div>
+        <div class="form-text">Choose none if you accept everything.</div>
+
+        <div class="mt-4">
+            <label for="contactPhone" class="form-label">Organization phone for pickups</label>
+            <input type="text" class="form-control" id="contactPhone" th:field="*{contactPhone}" maxlength="30"
+                   th:errorclass="is-invalid" autocomplete="tel">
+            <div class="invalid-feedback" th:errors="*{contactPhone}">Error</div>
+        </div>
+
+        <button type="submit" class="btn btn-success mt-4">Save profile</button>
+    </form>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

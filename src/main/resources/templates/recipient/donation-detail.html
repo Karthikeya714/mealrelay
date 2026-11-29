@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Donation')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<main class="container py-5">
+    <a class="small" th:href="@{/recipient/donations}">&larr; Back to donations</a>
+    <th:block th:replace="~{fragments/layout :: flash}"></th:block>
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mt-2 mb-3">
+        <h1 class="h3 mb-0" th:text="${donation.title}">Title</h1>
+        <span class="badge text-bg-success fs-6" th:text="${donation.score} + ' / 100'">80 / 100</span>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <dl class="row">
+                <dt class="col-sm-4">Description</dt>
+                <dd class="col-sm-8" th:text="${donation.description != null ? donation.description : 'None given'}">-</dd>
+                <dt class="col-sm-4">Category</dt>
+                <dd class="col-sm-8" th:text="${donation.foodCategory.label}">Category</dd>
+                <dt class="col-sm-4">Quantity</dt>
+                <dd class="col-sm-8">
+                    <span th:text="${donation.quantity.stripTrailingZeros().toPlainString()}">5</span>
+                    <span th:text="${donation.unit.label}">kg</span>
+                </dd>
+                <dt class="col-sm-4">Storage</dt>
+                <dd class="col-sm-8" th:text="${donation.storageRequirement.label}">Storage</dd>
+                <dt class="col-sm-4">Prepared at</dt>
+                <dd class="col-sm-8" th:text="${#temporals.format(donation.preparedAt, 'dd MMM yyyy HH:mm')}">date</dd>
+                <dt class="col-sm-4">Collect by</dt>
+                <dd class="col-sm-8">
+                    <strong th:text="${#temporals.format(donation.pickupDeadline, 'dd MMM yyyy HH:mm')}">date</strong>
+                    (<span th:text="${donation.minutesLeft / 60} + ' h ' + ${donation.minutesLeft % 60} + ' min left'">1 h left</span>)
+                </dd>
+                <dt class="col-sm-4">Donor</dt>
+                <dd class="col-sm-8" th:text="${donation.donorName}">Donor</dd>
+                <dt class="col-sm-4">Area</dt>
+                <dd class="col-sm-8">
+                    <span th:text="${donation.pickupCity}">City</span>
+                    <span th:if="${donation.distanceKm != null}">
+                        (about <span th:text="${#numbers.formatDecimal(donation.distanceKm, 1, 1)}">1.0</span> km, straight line)
+                    </span>
+                </dd>
+                <dt class="col-sm-4">Handling notes</dt>
+                <dd class="col-sm-8" th:text="${donation.handlingNotes}">Notes</dd>
+                <dt class="col-sm-4">Allergens</dt>
+                <dd class="col-sm-8" th:text="${donation.allergenInfo}">Allergens</dd>
+            </dl>
+            <p class="small text-body-secondary">
+                The exact pickup address is shared when the donation is reserved. Check the handling notes and
+                allergen information, and follow your local food-safety rules before accepting any food.
+            </p>
+            <form th:action="@{/recipient/donations/{id}/reserve(id=${donation.donationId})}" method="post" data-once>
+                <button type="submit" class="btn btn-success">Reserve this donation</button>
+                <span class="small text-body-secondary ms-2">Only one organization can hold it. You can release it later.</span>
+            </form>
+        </div>
+
+        <div class="col-lg-5">
+            <h2 class="h5">Why is this recommended?</h2>
+            <ul class="list-group">
+                <li class="list-group-item" th:each="reason : ${donation.reasons}">
+                    <div class="d-flex justify-content-between">
+                        <strong th:text="${reason.factor}">Factor</strong>
+                        <span class="text-body-secondary small">
+                            <span th:text="${reason.points}">10</span> / <span th:text="${reason.maxPoints}">20</span>
+                        </span>
+                    </div>
+                    <div class="small" th:text="${reason.text}">Explanation</div>
+                </li>
+            </ul>
+            <p class="small text-body-secondary mt-2">
+                The score is a fixed set of rules, not artificial intelligence. See docs/matching.md.
+            </p>
+        </div>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script th:src="@{/js/once.js}"></script>
+</body>
+</html>

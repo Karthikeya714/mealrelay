@@ -69,8 +69,50 @@
             <span th:if="${donation.pickupPostalCode != null}" th:text="${donation.pickupPostalCode}"></span>
         </dd>
     </dl>
+
+    <h2 class="h5 mt-4">Reservations</h2>
+    <p class="text-body-secondary" th:if="${#lists.isEmpty(reservations)}">Nobody has reserved this donation.</p>
+    <div class="table-responsive" th:unless="${#lists.isEmpty(reservations)}">
+        <table class="table align-middle">
+            <thead>
+            <tr>
+                <th scope="col">Organization</th>
+                <th scope="col">Reserved by</th>
+                <th scope="col">Reserved at</th>
+                <th scope="col">Status</th>
+                <th scope="col">Closed</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="r : ${reservations}">
+                <td>
+                    <span th:text="${r.recipientOrganizationName}">Org</span>
+                    <div class="small text-body-secondary" th:if="${r.recipientPhone != null}" th:text="${r.recipientPhone}">phone</div>
+                </td>
+                <td th:text="${r.reservedByName}">Name</td>
+                <td th:text="${#temporals.format(r.reservedAt, 'dd MMM yyyy HH:mm')}">date</td>
+                <td th:text="${r.status.name()}">ACTIVE</td>
+                <td>
+                    <span th:if="${r.closedAt != null}">
+                        <span th:text="${#temporals.format(r.closedAt, 'dd MMM yyyy HH:mm')}">date</span>
+                        by <span th:text="${r.closedByName}">Name</span>:
+                        <span th:text="${r.closeReason}">reason</span>
+                    </span>
+                    <form th:if="${r.cancellable}"
+                          th:action="@{/donor/donations/{d}/reservations/{r}/release(d=${donation.id},r=${r.id})}"
+                          method="post" class="d-flex gap-2" data-once>
+                        <input type="text" name="reason" class="form-control form-control-sm" maxlength="500"
+                               placeholder="Reason (required)" required aria-label="Reason for releasing">
+                        <button type="submit" class="btn btn-outline-danger btn-sm text-nowrap">Release reservation</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 <th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script th:src="@{/js/once.js}"></script>
 </body>
 </html>

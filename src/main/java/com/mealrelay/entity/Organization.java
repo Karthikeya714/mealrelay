@@ -1,6 +1,8 @@
 package com.mealrelay.entity;
 
+import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -10,11 +12,15 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.EnumSet;
+import java.util.Set;
 
 /** Profile of a donor or recipient organization. Separate from the login identity ({@link User}). */
 @Entity
@@ -71,6 +77,25 @@ public class Organization extends BaseEntity {
     @Size(max = 30)
     @Column(name = "contact_phone", length = 30)
     private String contactPhone;
+
+    /** Farthest this recipient will travel for a pickup, in kilometres; null means "use the platform default". */
+    @Min(1)
+    @Max(500)
+    @Column(name = "max_travel_km")
+    private Integer maxTravelKm;
+
+    @Column(name = "has_refrigeration", nullable = false)
+    private boolean hasRefrigeration;
+
+    @Column(name = "has_freezer", nullable = false)
+    private boolean hasFreezer;
+
+    /** Categories this recipient prefers; empty means no preference. */
+    @ElementCollection(fetch = FetchType.LAZY)
+    @CollectionTable(name = "organization_preferred_categories", joinColumns = @JoinColumn(name = "organization_id"))
+    @Enumerated(EnumType.STRING)
+    @Column(name = "food_category", nullable = false, length = 30)
+    private Set<FoodCategory> preferredCategories = EnumSet.noneOf(FoodCategory.class);
 
     protected Organization() {
     }
@@ -156,5 +181,34 @@ public class Organization extends BaseEntity {
 
     public void setContactPhone(String contactPhone) {
         this.contactPhone = contactPhone;
+    }
+
+    public Integer getMaxTravelKm() {
+        return maxTravelKm;
+    }
+
+    public boolean isHasRefrigeration() {
+        return hasRefrigeration;
+    }
+
+    public boolean isHasFreezer() {
+        return hasFreezer;
+    }
+
+    /** A read-only copy, so callers cannot change the stored set without going through the setter. */
+    public Set<FoodCategory> getPreferredCategories() {
+        return preferredCategories.isEmpty()
+                ? EnumSet.noneOf(FoodCategory.class)
+                : EnumSet.copyOf(preferredCategories);
+    }
+
+    /** Sets what this recipient can store and how far it will travel (recipient matching, Phase 4). */
+    public void setMatchingProfile(Integer maxTravelKm, boolean hasRefrigeration, boolean hasFreezer,
+                                   Set<FoodCategory> preferredCategories) {
+        this.maxTravelKm = maxTravelKm;
+        this.hasRefrigeration = hasRefrigeration;
+        this.hasFreezer = hasFreezer;
+        this.preferredCategories.clear();
+        this.preferredCategories.addAll(preferredCategories);
     }
 }

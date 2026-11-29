@@ -6,47 +6,109 @@
 
 <header class="hero">
     <div class="container">
-        <h1 class="display-5 fw-bold">Move surplus food to people who need it, before it is too late.</h1>
-        <p class="lead col-lg-8">
+        <span class="hero-eyebrow">&#127807; Food surplus rescue platform</span>
+        <h1 class="display-4 col-lg-9">Move surplus food to people who need it, <span class="accent">before it is too late.</span></h1>
+        <p class="lead col-lg-7 mt-3">
             MealRelay helps food donors coordinate with verified recipient organizations and volunteers
             so suitable surplus food is collected and distributed safely before its pickup deadline.
         </p>
-        <div class="d-flex gap-2 mb-3" sec:authorize="isAnonymous()">
-            <a class="btn btn-success" th:href="@{/register}">Create an account</a>
-            <a class="btn btn-outline-success" th:href="@{/login}">Sign in</a>
+        <div class="d-flex flex-wrap gap-2 mt-4" sec:authorize="isAnonymous()">
+            <a class="btn btn-accent btn-lg" th:href="@{/register}">Create an account</a>
+            <a class="btn btn-outline-light btn-lg" th:href="@{/login}">Sign in</a>
         </div>
-        <div class="mb-3" sec:authorize="isAuthenticated()">
-            <a class="btn btn-success" th:href="@{/dashboard}">Go to my home page</a>
+        <div class="mt-4" sec:authorize="isAuthenticated()">
+            <a class="btn btn-accent btn-lg" th:href="@{/dashboard}">Go to my home page</a>
         </div>
-        <div class="alert alert-secondary col-lg-8" role="status">
-            MealRelay is under development. Donation features arrive in later phases.
+
+        <div class="hero-stats">
+            <div class="hero-stat"><strong>&#9200; Deadline-aware</strong><span>Food is never offered after its pickup time</span></div>
+            <div class="hero-stat"><strong>&#9989; Verified recipients</strong><span>Only vetted organizations can reserve</span></div>
+            <div class="hero-stat"><strong>&#128274; One winner</strong><span>A donation is never double-booked</span></div>
         </div>
     </div>
 </header>
 
 <main class="container py-5">
-    <h2 class="h3 mb-4">How it will work</h2>
+    <div class="text-center mb-5 mt-3">
+        <div class="section-eyebrow">How it works</div>
+        <h2 class="section-title display-6">From surplus to a shared meal in three steps</h2>
+    </div>
     <div class="row g-4">
-        <div class="col-md-6 col-lg-4">
-            <span class="step-number mb-2">1</span>
-            <h3 class="h5">Donors publish</h3>
-            <p class="text-body-secondary">Quantity, preparation time, storage needs, pickup location and deadline.</p>
+        <div class="col-md-4">
+            <div class="step-card">
+                <span class="step-icon" aria-hidden="true">&#127858;</span>
+                <span class="step-number mb-3">1</span>
+                <h3 class="h5">Donors publish</h3>
+                <p class="text-body-secondary mb-0">Quantity, preparation time, storage needs, pickup location and deadline.</p>
+            </div>
         </div>
-        <div class="col-md-6 col-lg-4">
-            <span class="step-number mb-2">2</span>
-            <h3 class="h5">Recipients reserve</h3>
-            <p class="text-body-secondary">Verified organizations find suitable donations and reserve one.</p>
+        <div class="col-md-4">
+            <div class="step-card">
+                <span class="step-icon" aria-hidden="true">&#129309;</span>
+                <span class="step-number mb-3">2</span>
+                <h3 class="h5">Recipients reserve</h3>
+                <p class="text-body-secondary mb-0">Verified organizations find suitable donations, ranked for them, and reserve one.</p>
+            </div>
         </div>
-        <div class="col-md-6 col-lg-4">
-            <span class="step-number mb-2">3</span>
-            <h3 class="h5">Volunteers collect</h3>
-            <p class="text-body-secondary">A volunteer accepts the pickup and handover is confirmed.</p>
+        <div class="col-md-4">
+            <div class="step-card">
+                <span class="step-icon" aria-hidden="true">&#128692;</span>
+                <span class="step-number mb-3">3</span>
+                <h3 class="h5">Volunteers collect</h3>
+                <p class="text-body-secondary mb-0">A volunteer accepts the pickup and handover is confirmed.</p>
+            </div>
         </div>
     </div>
 
-    <p class="small text-body-secondary mt-5 mb-0">
-        Food safety comes first: donors must give accurate handling details, and unsuitable food can be rejected.
-    </p>
+    <div class="text-center mb-5 mt-5 pt-5">
+        <div class="section-eyebrow">Who it is for</div>
+        <h2 class="section-title display-6">Built for everyone in the food chain</h2>
+    </div>
+    <div class="row g-4">
+        <div class="col-md-6 col-lg-3">
+            <div class="role-card">
+                <span class="role-icon" aria-hidden="true">&#127869;</span>
+                <h3 class="h5">Donors</h3>
+                <ul><li>Restaurants, caterers, events</li><li>List surplus in minutes</li><li>Track every donation</li></ul>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <div class="role-card">
+                <span class="role-icon" aria-hidden="true">&#127969;</span>
+                <h3 class="h5">Recipients</h3>
+                <ul><li>NGOs, shelters, kitchens</li><li>Best matches ranked for you</li><li>Reserve with confidence</li></ul>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <div class="role-card">
+                <span class="role-icon" aria-hidden="true">&#128666;</span>
+                <h3 class="h5">Volunteers</h3>
+                <ul><li>Help move food across town</li><li>Clear pickup details</li><li>Confirmed handover</li></ul>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <div class="role-card">
+                <span class="role-icon" aria-hidden="true">&#128737;</span>
+                <h3 class="h5">Admins</h3>
+                <ul><li>Verify organizations</li><li>Keep the platform safe</li><li>Full audit trail</li></ul>
+            </div>
+        </div>
+    </div>
+
+    <div class="safety-band mt-5">
+        <span class="safety-icon" aria-hidden="true">&#129529;</span>
+        <div>
+            <h3 class="h5 mb-1">Food safety comes first</h3>
+            <p class="mb-0">Donors must give accurate handling details, and unsuitable food can be rejected.
+                Exact pickup addresses are shared only with the organization that reserves the food.</p>
+        </div>
+    </div>
+
+    <div class="cta-band mt-5" sec:authorize="isAnonymous()">
+        <h2 class="h3 fw-bold">Ready to rescue a meal?</h2>
+        <p>Join as a donor, recipient organization or volunteer.</p>
+        <a class="btn btn-accent btn-lg" th:href="@{/register}">Get started</a>
+    </div>
 </main>
 
 <footer th:replace="~{fragments/layout :: footer}"></footer>

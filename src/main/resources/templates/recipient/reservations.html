@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('My reservations')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<main class="container py-5">
+    <h1 class="h3 mb-3">My reservations</h1>
+    <th:block th:replace="~{fragments/layout :: flash}"></th:block>
+
+    <p class="text-body-secondary" th:if="${page.empty}">
+        You have not reserved anything yet. <a th:href="@{/recipient/donations}">Find donations</a>.
+    </p>
+
+    <div class="table-responsive" th:unless="${page.empty}">
+        <table class="table align-middle">
+            <thead>
+            <tr>
+                <th scope="col">Donation</th>
+                <th scope="col">Quantity</th>
+                <th scope="col">Collect by (<span th:text="${timeZone}">UTC</span>)</th>
+                <th scope="col">Reserved at</th>
+                <th scope="col">Status</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="r : ${page.content}">
+                <td><a th:href="@{/recipient/reservations/{id}(id=${r.id})}" th:text="${r.donationTitle}">Title</a></td>
+                <td><span th:text="${r.quantity.stripTrailingZeros().toPlainString()}">1</span> <span th:text="${r.unit.label}">kg</span></td>
+                <td th:text="${#temporals.format(r.pickupDeadline, 'dd MMM yyyy HH:mm')}">date</td>
+                <td th:text="${#temporals.format(r.reservedAt, 'dd MMM yyyy HH:mm')}">date</td>
+                <td>
+                    <span th:switch="${r.status.name()}">
+                        <span th:case="'ACTIVE'" class="badge text-bg-success">Active</span>
+                        <span th:case="'CANCELLED'" class="badge text-bg-secondary">Released</span>
+                        <span th:case="'EXPIRED'" class="badge text-bg-warning">Expired</span>
+                        <span th:case="*" class="badge text-bg-dark">Fulfilled</span>
+                    </span>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <nav aria-label="Pages" th:if="${page.totalPages > 1}">
+        <ul class="pagination">
+            <li class="page-item" th:classappend="${page.first} ? 'disabled'">
+                <a class="page-link" th:href="@{/recipient/reservations(page=${page.number - 1})}">Previous</a>
+            </li>
+            <li class="page-item" th:each="i : ${#numbers.sequence(0, page.totalPages - 1)}"
+                th:classappend="${i == page.number} ? 'active'">
+                <a class="page-link" th:text="${i + 1}" th:href="@{/recipient/reservations(page=${i})}">1</a>
+            </li>
+            <li class="page-item" th:classappend="${page.last} ? 'disabled'">
+                <a class="page-link" th:href="@{/recipient/reservations(page=${page.number + 1})}">Next</a>
+            </li>
+        </ul>
+    </nav>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

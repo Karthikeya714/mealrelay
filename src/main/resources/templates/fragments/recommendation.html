@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--/* One recommended donation with its explanation. Uses only HTML, so it needs no script and passes the CSP. */-->
+<div th:fragment="card(r)" class="card mb-3">
+    <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+            <h2 class="h5 mb-1">
+                <a th:href="@{/recipient/donations/{id}(id=${r.donationId})}" th:text="${r.title}">Title</a>
+            </h2>
+            <span class="badge text-bg-success fs-6" th:text="${r.score} + ' / 100'"
+                  th:title="'Match score ' + ${r.score} + ' out of 100'">80 / 100</span>
+        </div>
+        <p class="mb-2 small text-body-secondary">
+            <span th:text="${r.foodCategory.label}">Category</span> &middot;
+            <span th:text="${r.quantity.stripTrailingZeros().toPlainString()}">5</span>
+            <span th:text="${r.unit.label}">kg</span> &middot;
+            <span th:text="${r.storageRequirement.label}">Storage</span> &middot;
+            <span th:text="${r.donorName}">Donor</span>, <span th:text="${r.pickupCity}">City</span>
+            <span th:if="${r.distanceKm != null}"> &middot;
+                about <span th:text="${#numbers.formatDecimal(r.distanceKm, 1, 1)}">1.0</span> km</span>
+        </p>
+        <p class="mb-2">
+            Collect by
+            <strong th:text="${#temporals.format(r.pickupDeadline, 'dd MMM yyyy HH:mm')}">date</strong>
+            (<span th:text="${r.minutesLeft / 60} + ' h ' + ${r.minutesLeft % 60} + ' min left'">1 h left</span>)
+        </p>
+        <progress class="w-100" max="100" th:value="${r.score}" aria-label="Match score"></progress>
+        <details class="mt-2">
+            <summary class="small">Why is this recommended?</summary>
+            <ul class="small mt-2 mb-0">
+                <li th:each="reason : ${r.reasons}">
+                    <strong th:text="${reason.factor}">Factor</strong>:
+                    <span th:text="${reason.text}">Explanation</span>
+                    <span class="text-body-secondary">
+                        (<span th:text="${reason.points}">10</span> of <span th:text="${reason.maxPoints}">20</span> points)
+                    </span>
+                </li>
+            </ul>
+        </details>
+    </div>
+</div>
+</body>
+</html>

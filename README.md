@@ -4,9 +4,10 @@ MealRelay is a food-surplus rescue platform. It helps food donors coordinate wit
 organizations and volunteers so suitable surplus food is collected and distributed safely before its
 pickup deadline.
 
-> **Status: Phase 3 (donation management).** Users can register, sign in and sign out; administrators
-> verify recipient organizations; donors create, edit, publish and cancel surplus-food listings.
-> Recipients cannot see or reserve donations yet (Phases 4 and 5). See [Roadmap](#roadmap).
+> **Status: Phase 5 (reservations and concurrency safety).** Users can register, sign in and sign out;
+> administrators verify recipient organizations; donors create, edit, publish and cancel surplus-food
+> listings; verified recipients see ranked, explained recommendations and can reserve a donation, which
+> no other organization can then claim. Pickup and delivery are not built yet (Phase 6). See [Roadmap](#roadmap).
 
 **Food safety:** the platform must not assume that all surplus food is safe to redistribute. Donors
 will provide accurate handling details and unsuitable donations must be rejectable. Local food-safety
@@ -25,7 +26,7 @@ The core workflow (built over later phases):
 5. Collection and delivery are confirmed and recorded.
 6. The platform tracks outcomes, failed pickups and verified impact.
 
-Not yet built (see roadmap): authentication, donation workflows, matching, reservations, notifications, analytics, Docker, CI.
+Not yet built (see roadmap): pickup and delivery, notifications, analytics, Docker, CI.
 
 ## Tech stack
 
@@ -149,6 +150,40 @@ once it is reserved or handed over. The full rules, state table and validation l
 Set `APP_TIME_ZONE` (for example `Asia/Kolkata`) to the zone in which your donors type and read times.
 It defaults to UTC. Times are always stored in UTC.
 
+### Finding donations (recipient workflow)
+
+Verified recipients get a home page with their best matches, a filterable list at `/recipient/donations`
+(category, quantity, deadline, distance, sort, paging), a detail page and a matching profile at
+`/recipient/profile` (location, travel limit, refrigeration and freezer, preferred categories). Every
+recommendation shows a 0 to 100 score and the reasons behind it. The score is a fixed, documented rule
+(not artificial intelligence), matching never reserves food, and unverified recipients see nothing.
+Exclusions, scoring, filters and settings are documented in [docs/matching.md](docs/matching.md).
+
+### Reservations: transaction and concurrency strategy
+
+A verified recipient reserves a donation from its detail page; the exact pickup address is then shown on
+the reservation page. Reserving is one database transaction that never trusts the browser's view of the
+donation:
+
+1. The organization's row is locked, so its own reservations run one at a time (its limit of active
+   reservations, default 5, stays exact).
+2. Status, deadline, suitability and the donation's version are re-read from the database.
+3. The donation is claimed with **one atomic conditional UPDATE**
+   (`... SET status='RESERVED' WHERE id=? AND status='AVAILABLE' AND pickup_deadline > now AND version=?`).
+   PostgreSQL locks the row for the update, so a concurrent claim waits, re-checks the condition on the
+   committed row and updates **zero rows**; exactly one claim can succeed. Zero rows becomes a clear
+   "already reserved" message.
+4. The reservation row and the audit entry are written in the same transaction. A partial unique index
+   (`one ACTIVE reservation per donation`) is a last line of defence in the database itself.
+
+Releasing locks the reservation row (`SELECT ... FOR UPDATE`) so two releases cannot both succeed.
+Nothing relies on Java `synchronized` blocks or disabled buttons; the double-submit script only saves a
+click, and a repeated request is answered safely by the server (the same organization asking again gets
+its existing reservation). Release rules, history, audit and limits are in
+[docs/reservations.md](docs/reservations.md). The concurrency tests use real threads and real commits
+against PostgreSQL: ten organizations racing for one donation produce exactly one winner, and removing
+the claim and the index made the test fail.
+
 ### Database migrations
 
 Flyway runs automatically at startup and applies `src/main/resources/db/migration/V*.sql` in order.
@@ -172,15 +207,35 @@ The persistence tests (`@DataJpaTest`) run against real PostgreSQL, not an in-me
 constraints, partial unique indexes and column types behave as in production. Set
 `TEST_DB_USERNAME` and `TEST_DB_PASSWORD` (and `TEST_DB_URL` if needed) before running `verify`, or
 put them in `.env`. Flyway creates the schema in the test database on the first run; the tests roll
-back their data. Testcontainers (no manual database needed) is planned for Phase 5.
+back their data, except the concurrency tests (`ReservationConcurrencyTests`), which must really commit
+and delete everything they create afterwards. Testcontainers is not used: it needs a container engine,
+which was not available on the development machine, so the plan's "equivalent setup" (a real, disposable
+PostgreSQL) is used instead.
 
 ## Roadmap
 
-0 setup (done) - 1 domain model (done) - 2 authentication and verification (done) - 3 donation management (this) -
-4 matching - 5 reservations and concurrency - 6 pickup and delivery - 7 notifications and expiry -
+0 setup (done) - 1 domain model (done) - 2 authentication and verification (done) - 3 donation management (done) -
+4 matching (done) - 5 reservations and concurrency (this) - 6 pickup and delivery - 7 notifications and expiry -
 8 analytics and admin - 9 hardening - 10 release. Details and acceptance criteria are in the plan file.
 
-## Known limitations (Phase 3)
+## Known limitations (Phase 5)
+
+- A reservation whose deadline passes stays RESERVED until scheduled expiry exists (Phase 7); it can still be released, which expires the donation.
+- Pickup, handover and delivery are not built (Phase 6). Releasing is refused while a volunteer pickup is open, but nothing creates pickups yet.
+- Nobody is notified when a donation is reserved or released (Phase 7).
+- There is no admin page for reservations; admins can release one in the service layer only (Phase 8).
+- At most 5 active reservations per organization (`mealrelay.reservations.max-active-per-organization`); there is no per-donation quantity split, so a donation is claimed whole.
+- The concurrency tests used a real PostgreSQL but not Testcontainers (no container engine here); they pass, and they fail when the protections are removed.
+- The Phase 5 pages were checked with automated tests and one real HTTP run, not in a browser by a person.
+
+### Carried over from Phase 4
+
+- Distances are straight-line estimates, not driving distances, and need coordinates that recipients and donors type in by hand; there is no address search or map yet. Without coordinates the distance factor is neutral.
+- Matching examines at most 500 open donations per request (earliest deadlines first); see [docs/matching.md](docs/matching.md).
+- Recommendations show the city only; the exact pickup address appears on the reservation page after reserving.
+- The matching rule is not personalised and does not learn from history.
+
+### Carried over from Phase 3
 
 - Listings are not expired automatically. An open listing past its deadline shows a "deadline passed" badge until scheduled expiry (Phase 7).
 - Admins can modify any donation in the service layer, but there is no admin page for donations yet (Phase 8).
