@@ -98,7 +98,9 @@ public class DonationService {
                 form.getPickupAddressLine().trim(), form.getPickupCity().trim(), toInstant(form.getPickupDeadline()));
         donation.setDonorOrganization(actor.getOrganization());
         applyDetails(donation, form);
-        locate(donation, true);
+        if (!applyDeviceLocation(donation, form)) {
+            locate(donation, true);
+        }
         donations.saveAndFlush(donation);
 
         audit(actor, "DONATION_CREATED", donation, "status=DRAFT");
@@ -127,7 +129,9 @@ public class DonationService {
         donation.setPickupCity(form.getPickupCity().trim());
         donation.setPickupDeadline(toInstant(form.getPickupDeadline()));
         applyDetails(donation, form);
-        locate(donation, !oldAddress.equals(addressKey(donation)));
+        if (!applyDeviceLocation(donation, form)) {
+            locate(donation, !oldAddress.equals(addressKey(donation)));
+        }
         donations.saveAndFlush(donation);
 
         audit(actor, "DONATION_UPDATED", donation, "status=" + donation.getStatus());
@@ -279,6 +283,14 @@ public class DonationService {
                 errors.putIfAbsent("pickupDeadline", "Pickup deadline must be after the preparation time");
             }
         }
+        // a device position is both coordinates or neither, and (0, 0) is what a failed reading looks like
+        if ((form.getDeviceLatitude() == null) != (form.getDeviceLongitude() == null)) {
+            errors.putIfAbsent(form.getDeviceLatitude() == null ? "deviceLatitude" : "deviceLongitude",
+                    "The location is incomplete. Press \"Use my current location\" again, or clear it.");
+        } else if (form.getDeviceLatitude() != null && form.getDeviceLatitude().signum() == 0
+                && form.getDeviceLongitude().signum() == 0) {
+            errors.putIfAbsent("deviceLatitude", "That location does not look right. Press \"Use my current location\" again.");
+        }
         return errors;
     }
 
@@ -310,6 +322,22 @@ public class DonationService {
         donation.setHandlingNotes(blankToNull(form.getHandlingNotes()));
         donation.setAllergenInfo(blankToNull(form.getAllergenInfo()));
         donation.setPickupPostalCode(blankToNull(form.getPickupPostalCode()));
+    }
+
+    /**
+     * Uses the position the donor's own device reported (they pressed "Use my current location" and allowed it).
+     * It is the donor's own pickup place, so it replaces the address lookup. The position is rounded to the 6
+     * decimal places the database stores (about 10 cm).
+     *
+     * @return true if the form carried a device position and it was applied
+     */
+    private static boolean applyDeviceLocation(FoodDonation donation, DonationForm form) {
+        if (form.getDeviceLatitude() == null || form.getDeviceLongitude() == null) {
+            return false;
+        }
+        donation.setPickupCoordinates(form.getDeviceLatitude().setScale(6, java.math.RoundingMode.HALF_UP),
+                form.getDeviceLongitude().setScale(6, java.math.RoundingMode.HALF_UP));
+        return true;
     }
 
     private static String addressKey(FoodDonation d) {

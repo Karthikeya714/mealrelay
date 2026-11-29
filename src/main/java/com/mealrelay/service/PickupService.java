@@ -85,6 +85,7 @@ public class PickupService {
     private final RecipientEligibilityService eligibility;
     private final QrCodeRenderer qrCodes;
     private final PickupProperties properties;
+    private final NotificationService notificationService;
     private final Clock clock;
     private final ZoneId zone;
 
@@ -92,7 +93,9 @@ public class PickupService {
                          FoodDonationRepository donations, UserRepository users, HandoverTokenRepository tokens,
                          DeliveryConfirmationRepository deliveries, AuditLogRepository auditLogs,
                          RecipientEligibilityService eligibility, QrCodeRenderer qrCodes,
-                         PickupProperties properties, Clock clock, AppProperties appProperties) {
+                         PickupProperties properties, NotificationService notificationService, Clock clock,
+                         AppProperties appProperties) {
+        this.notificationService = notificationService;
         this.assignments = assignments;
         this.reservations = reservations;
         this.donations = donations;
@@ -143,6 +146,7 @@ public class PickupService {
         saveOrConflict(assignment);
         audit(volunteerId, "PICKUP_ASSIGNED", assignment.getId(),
                 "reservation=" + reservationId + ", mode=VOLUNTEER");
+        notificationService.pickupAssigned(NotificationService.Subject.of(reservation, assignment), volunteerId, false);
         log.info("Volunteer id={} accepted pickup of reservation id={}", volunteerId, reservationId);
         return toView(assignment, volunteer);
     }
@@ -177,6 +181,7 @@ public class PickupService {
         saveOrConflict(assignment);
         audit(userId, "PICKUP_SELF_COLLECTION", assignment.getId(),
                 "reservation=" + reservationId + ", mode=RECIPIENT_TRANSPORT");
+        notificationService.pickupAssigned(NotificationService.Subject.of(reservation, assignment), userId, true);
         log.info("User id={} will collect reservation id={} themselves", userId, reservationId);
         return toView(assignment, actor);
     }
@@ -218,12 +223,14 @@ public class PickupService {
         requireTaskOpen(l.reservation(), now);
 
         Long donationId = l.reservation().getDonation().getId();
+        NotificationService.Subject subject = NotificationService.Subject.of(l.reservation(), l.assignment());
         l.assignment().recordPickedUp(now);
         // flushes the assignment, then moves the donation only if it is still RESERVED
         if (donations.transition(donationId, DonationStatus.RESERVED, DonationStatus.PICKED_UP, now) != 1) {
             throw new PickupConflictException(Reason.NOT_AVAILABLE, "This pickup is no longer available.");
         }
         audit(actorId, "PICKUP_PICKED_UP", assignmentId, "donation=" + donationId + ", RESERVED -> PICKED_UP");
+        notificationService.pickedUp(subject, actorId);
         log.info("User id={} picked up for assignment id={}", actorId, assignmentId);
         return viewOf(assignmentId, l.actor());
     }
@@ -250,6 +257,7 @@ public class PickupService {
         a.recordClosed(AssignmentStatus.CANCELLED, clock.instant(), cleaned, l.actor());
         assignments.saveAndFlush(a);
         audit(actorId, "PICKUP_CANCELLED", assignmentId, "by " + l.actor().getRole() + ", back on the board");
+        notificationService.pickupCancelled(NotificationService.Subject.of(l.reservation(), a), actorId, l.actor().getRole());
         log.info("User id={} ({}) cancelled assignment id={}", actorId, l.actor().getRole(), assignmentId);
         return toView(a, l.actor());
     }
@@ -277,6 +285,7 @@ public class PickupService {
 
         boolean afterPickup = a.getStatus() == AssignmentStatus.PICKED_UP;
         Long donationId = l.reservation().getDonation().getId();
+        NotificationService.Subject subject = NotificationService.Subject.of(l.reservation(), a);
         a.recordClosed(AssignmentStatus.FAILED, now, cleaned, l.actor());
         if (afterPickup) {
             DonationTransitions.require(DonationStatus.PICKED_UP, DonationStatus.EXPIRED);
@@ -290,6 +299,7 @@ public class PickupService {
         }
         audit(actorId, "PICKUP_FAILED", assignmentId, "by " + l.actor().getRole()
                 + (afterPickup ? ", after pickup: reservation closed, PICKED_UP -> EXPIRED" : ", before pickup: back on the board"));
+        notificationService.pickupFailed(subject, actorId, afterPickup);
         log.info("User id={} marked assignment id={} as failed (afterPickup={})", actorId, assignmentId, afterPickup);
         return viewOf(assignmentId, l.actor());
     }
@@ -397,6 +407,8 @@ public class PickupService {
         DonationTransitions.require(DonationStatus.PICKED_UP, DonationStatus.COMPLETED);
         Long assignmentId = a.getId();
         Long donationId = l.reservation().getDonation().getId();
+        NotificationService.Subject subject = NotificationService.Subject.of(l.reservation(), a);
+        String unitLabel = l.reservation().getDonation().getUnit().getLabel();
 
         a.recordDelivered(now);
         l.reservation().close(ReservationStatus.FULFILLED, l.actor(), now, null);
@@ -409,6 +421,7 @@ public class PickupService {
         }
         audit(l.actor().getId(), auditAction, assignmentId,
                 "donation=" + donationId + ", received=" + quantity.toPlainString() + ", PICKED_UP -> COMPLETED");
+        notificationService.delivered(subject, l.actor().getId(), quantity, unitLabel);
         log.info("User id={} confirmed delivery for assignment id={}", l.actor().getId(), assignmentId);
         return viewOf(assignmentId, l.actor());
     }

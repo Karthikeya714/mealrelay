@@ -8,16 +8,22 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
 import com.mealrelay.security.SecurityConfig;
+import com.mealrelay.service.NotificationService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 /** Web slice only: loads the public controllers and the real security rules, no database. */
 @WebMvcTest({HomeController.class, HealthController.class})
 @Import(SecurityConfig.class)
 class WebLayerTests {
+
+    /** The unread-count advice runs on every page, so the slice needs its service (no database here). */
+    @MockitoBean
+    private NotificationService notificationService;
 
     @Autowired
     private MockMvc mockMvc;

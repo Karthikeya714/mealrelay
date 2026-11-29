@@ -1,6 +1,7 @@
 package com.mealrelay.service;
 
 import com.mealrelay.config.AppProperties;
+import com.mealrelay.dto.HiddenReason;
 import com.mealrelay.dto.MatchCriteria;
 import com.mealrelay.dto.MatchSort;
 import com.mealrelay.dto.Recommendation;
@@ -20,7 +21,9 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -80,6 +83,39 @@ public class MatchingService {
         int from = (int) Math.min((long) criteria.page() * criteria.size(), ranked.size());
         int to = Math.min(from + criteria.size(), ranked.size());
         return new PageImpl<>(ranked.subList(from, to), PageRequest.of(criteria.page(), criteria.size()), ranked.size());
+    }
+
+    /**
+     * Why open donations are <i>not</i> shown to this recipient, grouped by reason with a count, most common first.
+     * It uses the same candidates and the same rules as {@link #recommend}, so the counts add up with the list. It
+     * reveals only reasons and numbers, never which donations they are.
+     *
+     * @throws com.mealrelay.exception.OrganizationNotVerifiedException unless the recipient's organization is verified
+     */
+    @PreAuthorize("hasRole('RECIPIENT')")
+    @Transactional(readOnly = true)
+    public List<HiddenReason> hiddenReasons(Long userId, MatchCriteria criteria) {
+        Organization organization = eligibility.requireVerifiedRecipient(userId);
+        RecipientProfile profile = RecipientProfile.from(organization);
+        Instant now = clock.instant();
+
+        Map<String, Long> counts = new LinkedHashMap<>();
+        for (FoodDonation donation : candidates(criteria, now)) {
+            if (!donation.getDonor().isEnabled()) {
+                continue;
+            }
+            MatchEvaluation evaluation = scorer.evaluate(profile, donation, now, criteria.requestedQuantity(),
+                    criteria.requestedUnit());
+            if (!evaluation.eligible()) {
+                counts.merge(evaluation.exclusionReason(), 1L, Long::sum);
+            } else if (!withinDistanceFilter(evaluation.distanceKm(), criteria.maxDistanceKm())) {
+                counts.merge("Farther than the \"Within\" distance you chose (" + criteria.maxDistanceKm() + " km)", 1L, Long::sum);
+            }
+        }
+        return counts.entrySet().stream()
+                .map(e -> new HiddenReason(e.getKey(), e.getValue()))
+                .sorted(Comparator.comparingLong(HiddenReason::count).reversed().thenComparing(HiddenReason::reason))
+                .toList();
     }
 
     /** The best few matches, for the recipient's home page. */

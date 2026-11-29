@@ -124,6 +124,29 @@
                     The full address is shown only to the organization that reserves it.
                 </div>
 
+                <div class="panel mb-3" id="locationPanel">
+                    <h3 class="h6 mb-1">Use your exact location (optional)</h3>
+                    <p class="small text-body-secondary mb-2">
+                        If you are at the pickup place now, your device can give its exact position, which is more
+                        accurate than an address lookup. Your browser will ask for permission first, and nothing is
+                        read until you press the button. The position is used only to match nearby recipients and is
+                        never shown to them.
+                    </p>
+                    <div class="d-flex flex-wrap gap-2 mb-2">
+                        <button type="button" class="btn btn-outline-success btn-sm" id="useMyLocation">
+                            &#128205; Use my current location
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm d-none" id="clearMyLocation">
+                            Remove saved location
+                        </button>
+                    </div>
+                    <div class="small" id="locationStatus" role="status" aria-live="polite"></div>
+                    <input type="hidden" id="deviceLatitude" th:field="*{deviceLatitude}">
+                    <input type="hidden" id="deviceLongitude" th:field="*{deviceLongitude}">
+                    <div class="text-danger small" th:if="${#fields.hasErrors('deviceLatitude')}" th:errors="*{deviceLatitude}"></div>
+                    <div class="text-danger small" th:if="${#fields.hasErrors('deviceLongitude')}" th:errors="*{deviceLongitude}"></div>
+                </div>
+
                 <div class="d-flex gap-2">
                     <button type="submit" class="btn btn-success"
                             th:text="${editing} ? 'Save changes' : 'Save draft'">Save draft</button>
@@ -136,5 +159,6 @@
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 <th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script th:src="@{/js/locate.js}"></script>
 </body>
 </html>

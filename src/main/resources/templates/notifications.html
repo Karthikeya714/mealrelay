@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Notifications')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<main class="container py-5">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h1 class="h3 mb-1">Notifications</h1>
+            <p class="text-body-secondary mb-0">
+                <span th:if="${unread > 0}"><strong th:text="${unread}">0</strong> unread</span>
+                <span th:if="${unread == 0}">You are all caught up.</span>
+                Times are shown in <span th:text="${timeZone}">UTC</span>.
+            </p>
+        </div>
+        <form th:action="@{/notifications/read-all}" method="post" class="m-0" th:if="${unread > 0}" data-once>
+            <button type="submit" class="btn btn-outline-success btn-sm">Mark all as read</button>
+        </form>
+    </div>
+
+    <th:block th:replace="~{fragments/layout :: flash}"></th:block>
+
+    <div class="panel" th:if="${page.empty}">
+        <div class="empty-state">
+            <span class="empty-icon" aria-hidden="true">&#128276;</span>
+            <p class="mb-0">No notifications yet. You will see reservations, pickups, deliveries and deadline reminders here.</p>
+        </div>
+    </div>
+
+    <div class="notice-list" th:unless="${page.empty}">
+        <div class="notice" th:each="n : ${page.content}" th:classappend="${n.read} ? 'notice-read' : 'notice-unread'">
+            <div class="notice-body">
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <span class="notice-dot" th:unless="${n.read}" aria-label="Unread"></span>
+                    <strong th:text="${n.title}">Title</strong>
+                    <span class="badge text-bg-warning" th:if="${n.type.name() == 'DEADLINE_REMINDER'}">Reminder</span>
+                    <span class="badge text-bg-danger"
+                          th:if="${n.type.name() == 'DONATION_EXPIRED' or n.type.name() == 'PICKUP_FAILED'}">Needs attention</span>
+                    <span class="small text-body-secondary ms-auto"
+                          th:text="${#temporals.format(n.createdAt, 'dd MMM yyyy HH:mm')}">date</span>
+                </div>
+                <div th:text="${n.message}">Message</div>
+                <div class="mt-1">
+                    <a class="small" th:if="${n.linkPath != null}" th:href="@{${n.linkPath}}">Open</a>
+                </div>
+            </div>
+            <form th:unless="${n.read}" th:action="@{/notifications/{id}/read(id=${n.id})}" method="post" class="m-0">
+                <input type="hidden" name="page" th:value="${page.number}">
+                <button type="submit" class="btn btn-outline-secondary btn-sm text-nowrap">Mark read</button>
+            </form>
+        </div>
+    </div>
+
+    <nav th:if="${page.totalPages > 1}" class="d-flex gap-2 mt-3" aria-label="Pages">
+        <a class="btn btn-outline-secondary btn-sm" th:if="${page.hasPrevious()}"
+           th:href="@{/notifications(page=${page.number - 1},size=${page.size})}">Newer</a>
+        <a class="btn btn-outline-secondary btn-sm" th:if="${page.hasNext()}"
+           th:href="@{/notifications(page=${page.number + 1},size=${page.size})}">Older</a>
+    </nav>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script th:src="@{/js/once.js}"></script>
+</body>
+</html>

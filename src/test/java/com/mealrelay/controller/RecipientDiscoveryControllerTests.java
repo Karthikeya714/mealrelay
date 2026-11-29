@@ -68,6 +68,54 @@ class RecipientDiscoveryControllerTests extends IntegrationTestBase {
     }
 
     @Test
+    void thePageExplainsWhyDonationsAreHiddenWithoutNamingThem() throws Exception {
+        User recipient = saveRecipient(VerificationStatus.VERIFIED);
+        FoodDonation cold = availableDonation("Secret cold dessert");
+        cold.setStorageRequirement(com.mealrelay.entity.StorageRequirement.REFRIGERATED);
+        donationRepository.saveAndFlush(cold);
+        availableDonation("Plain rice");
+
+        mockMvc.perform(get("/recipient/donations").with(signedIn(recipient)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Plain rice")))
+                .andExpect(content().string(containsString("Some open donations are hidden from you")))
+                .andExpect(content().string(containsString("Needs refrigeration, which your organization does not have")))
+                .andExpect(content().string(containsString("href=\"/recipient/profile\"")))
+                .andExpect(content().string(not(containsString("Secret cold dessert"))));
+    }
+
+    @Test
+    void noHiddenNoticeWhenNothingIsHidden() throws Exception {
+        User recipient = saveRecipient(VerificationStatus.VERIFIED);
+        availableDonation("Plain rice");
+
+        for (String page : new String[] {"/recipient/donations", "/recipient/home"}) {
+            mockMvc.perform(get(page).with(signedIn(recipient)))
+                    .andExpect(content().string(not(containsString("Some open donations are hidden"))));
+        }
+    }
+
+    @Test
+    void theHomeNoticeAppearsOnlyWhenThereAreNoMatchesToShow() throws Exception {
+        User recipient = saveRecipient(VerificationStatus.VERIFIED);
+        FoodDonation cold = availableDonation("Cold only");
+        cold.setStorageRequirement(com.mealrelay.entity.StorageRequirement.REFRIGERATED);
+        donationRepository.saveAndFlush(cold);
+
+        // nothing to show: the home page explains why
+        mockMvc.perform(get("/recipient/home").with(signedIn(recipient)))
+                .andExpect(content().string(containsString("No donations match right now")))
+                .andExpect(content().string(containsString("Some open donations are hidden from you")));
+
+        // something to show: the home page stays quiet, the full list still explains
+        availableDonation("Plain rice");
+        mockMvc.perform(get("/recipient/home").with(signedIn(recipient)))
+                .andExpect(content().string(not(containsString("Some open donations are hidden"))));
+        mockMvc.perform(get("/recipient/donations").with(signedIn(recipient)))
+                .andExpect(content().string(containsString("Some open donations are hidden from you")));
+    }
+
+    @Test
     void unverifiedRecipientSeesANoticeAndNoDonations() throws Exception {
         availableDonation("Hidden from pending");
         for (VerificationStatus status : new VerificationStatus[] {VerificationStatus.PENDING,

@@ -65,7 +65,7 @@ public class DonorDonationController {
     void restrictBinding(WebDataBinder binder) {
         binder.setAllowedFields("title", "description", "foodCategory", "quantity", "unit", "preparedAt",
                 "storageRequirement", "handlingNotes", "allergenInfo", "pickupAddressLine", "pickupCity",
-                "pickupPostalCode", "pickupDeadline");
+                "pickupPostalCode", "deviceLatitude", "deviceLongitude", "pickupDeadline");
     }
 
     @ModelAttribute("categories")

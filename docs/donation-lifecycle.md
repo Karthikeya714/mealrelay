@@ -10,7 +10,7 @@ controllers or templates, and are covered by automated tests.
   DRAFT ------------> AVAILABLE ------------------> RESERVED ----------------> PICKED_UP --------> COMPLETED
     |                    |   ^                          |
     | cancel             |   +---- release (Phase 5) ---+
-    v                    | cancel / expire (Phase 7) / reject
+    v                    | cancel / expire (Phase 7, automatic) / reject
  CANCELLED               v
                     CANCELLED, EXPIRED, REJECTED          RESERVED --expire (Phase 7)--> EXPIRED
 ```
@@ -78,7 +78,9 @@ zone applies to the whole installation.
 page/size are clamped. Ties are ordered by id so pages never repeat or skip rows.
 
 A donation that is still open (draft, available or reserved) but past its deadline is shown with a
-"deadline passed" badge. It is **not** expired automatically yet; scheduled expiry is Phase 7.
+"deadline passed" badge until the scheduled job (Phase 7, every minute by default) expires it. See
+[notifications.md](notifications.md): the job expires AVAILABLE and uncollected RESERVED donations, and never touches
+food that was picked up or completed.
 
 ## Audit trail
 

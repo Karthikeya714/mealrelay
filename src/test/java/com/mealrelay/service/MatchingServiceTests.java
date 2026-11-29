@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.mealrelay.IntegrationTestBase;
+import com.mealrelay.dto.HiddenReason;
 import com.mealrelay.dto.MatchCriteria;
 import com.mealrelay.dto.MatchSort;
 import com.mealrelay.dto.Recommendation;
@@ -185,6 +186,8 @@ class MatchingServiceTests extends IntegrationTestBase {
                     .as(role).isInstanceOf(AccessDeniedException.class);
             assertThatThrownBy(() -> service.get(recipient.getId(), 1L))
                     .as(role).isInstanceOf(AccessDeniedException.class);
+            assertThatThrownBy(() -> service.hiddenReasons(recipient.getId(), MatchCriteria.defaults()))
+                    .as(role).isInstanceOf(AccessDeniedException.class);
         } finally {
             org.springframework.security.core.context.SecurityContextHolder.setContext(previous);
         }
@@ -287,6 +290,86 @@ class MatchingServiceTests extends IntegrationTestBase {
 
         MatchCriteria criteria = new MatchCriteria(null, null, null, 2, null, null, null, null, 0, 10);
         assertThat(titles(service.recommend(recipient.getId(), criteria))).containsExactly("Soon");
+    }
+
+    // ---------- explaining what is hidden ----------
+
+    @Test
+    void hiddenDonationsAreExplainedByReasonWithCounts() {
+        User recipient = recipientAtHome();
+        for (String title : new String[]{"Cold one", "Cold two"}) {
+            FoodDonation cold = availableKmAway(title, 2);
+            cold.setStorageRequirement(StorageRequirement.REFRIGERATED);
+            donationRepository.saveAndFlush(cold);
+        }
+        availableKmAway("Too far", 80);
+        availableKmAway("Visible", 3);
+
+        List<HiddenReason> hidden = service.hiddenReasons(recipient.getId(), MatchCriteria.defaults());
+
+        assertThat(hidden).extracting(HiddenReason::count).containsExactly(2L, 1L);
+        assertThat(hidden.get(0).reason()).isEqualTo("Needs refrigeration, which your organization does not have");
+        assertThat(hidden.get(1).reason()).startsWith("Farther than your travel limit of");
+        assertThat(titles(service.recommend(recipient.getId(), MatchCriteria.defaults()))).containsExactly("Visible");
+    }
+
+    @Test
+    void theCountsAddUpWithWhatIsShown() {
+        User recipient = recipientAtHome();
+        availableKmAway("Near", 3);
+        availableKmAway("Far", 90);
+        FoodDonation frozen = availableKmAway("Frozen", 4);
+        frozen.setStorageRequirement(StorageRequirement.FROZEN);
+        donationRepository.saveAndFlush(frozen);
+
+        long shown = service.recommend(recipient.getId(), MatchCriteria.defaults()).getTotalElements();
+        long hidden = service.hiddenReasons(recipient.getId(), MatchCriteria.defaults()).stream().mapToLong(HiddenReason::count).sum();
+
+        assertThat(shown).isEqualTo(1);
+        assertThat(hidden).isEqualTo(2);
+    }
+
+    @Test
+    void nothingIsHiddenWhenEverythingMatches() {
+        User recipient = recipientAtHome();
+        availableKmAway("Near", 3);
+
+        assertThat(service.hiddenReasons(recipient.getId(), MatchCriteria.defaults())).isEmpty();
+    }
+
+    @Test
+    void theDistanceFilterTheRecipientChoseIsExplainedToo() {
+        User recipient = recipientAtHome();
+        availableKmAway("Near", 3);
+        availableKmAway("Medium", 12);
+        MatchCriteria within5 = new MatchCriteria(null, null, null, null, 5, null, null, null, 0, 10);
+
+        List<HiddenReason> hidden = service.hiddenReasons(recipient.getId(), within5);
+
+        assertThat(hidden).hasSize(1);
+        assertThat(hidden.get(0).reason()).contains("\"Within\" distance you chose (5 km)");
+    }
+
+    @Test
+    void hiddenReasonsNeverRevealWhichDonationsTheyAre() {
+        User recipient = recipientAtHome();
+        FoodDonation secret = availableKmAway("Very Secret Title", 90);
+        secret.setPickupAddressLine("Secret Lane 99");
+        donationRepository.saveAndFlush(secret);
+
+        String shown = service.hiddenReasons(recipient.getId(), MatchCriteria.defaults()).toString();
+
+        assertThat(shown).doesNotContain("Very Secret Title").doesNotContain("Secret Lane");
+    }
+
+    @Test
+    void hiddenReasonsFollowTheSameRulesForUnverifiedAndOtherRoles() {
+        User unverified = saveRecipient(VerificationStatus.PENDING);
+        User recipient = recipientAtHome();
+
+        org.junit.jupiter.api.Assertions.assertThrows(com.mealrelay.exception.OrganizationNotVerifiedException.class,
+                () -> service.hiddenReasons(unverified.getId(), MatchCriteria.defaults()));
+        assertDeniedFor("DONOR", recipient);
     }
 
     @Test

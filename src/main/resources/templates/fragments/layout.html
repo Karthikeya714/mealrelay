@@ -22,6 +22,15 @@
             </svg>
             <span>MealRelay</span>
         </a>
+        <!-- Outside the collapsible menu, so it is visible at every window width. On a wide screen it sits at the right end. -->
+        <a class="mr-bell btn btn-outline-secondary position-relative ms-auto me-2 ms-lg-2 me-lg-0 order-lg-last"
+           sec:authorize="isAuthenticated()" th:href="@{/notifications}" data-bell
+           th:attr="aria-label=${unreadNotifications != null and unreadNotifications > 0} ? 'Notifications, ' + ${unreadNotifications} + ' unread' : 'Notifications'">
+            <span class="mr-bell-icon" aria-hidden="true">&#128276;</span>
+            <span class="mr-badge" data-bell-badge
+                  th:classappend="${unreadNotifications != null and unreadNotifications > 0} ? '' : 'd-none'"
+                  th:text="${unreadNotifications != null and unreadNotifications > 99} ? '99+' : ${unreadNotifications != null ? unreadNotifications : 0}">0</span>
+        </a>
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
                 aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
             <span class="navbar-toggler-icon"></span>
@@ -109,6 +118,7 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"
             integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI"
             crossorigin="anonymous"></script>
+    <script th:src="@{/js/bell.js}"></script>
 </th:block>
 </body>
 </html>

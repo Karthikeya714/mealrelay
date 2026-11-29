@@ -58,6 +58,20 @@ public class Notification extends BaseEntity {
     @Column(name = "read_at")
     private Instant readAt;
 
+    /** When a failed delivery may be retried. Null means the notification is due now. */
+    @Column(name = "next_attempt_at")
+    private Instant nextAttemptAt;
+
+    /** Makes a notification once-only (used by reminders). Null for ordinary event notifications. */
+    @Size(max = 120)
+    @Column(name = "dedupe_key", length = 120)
+    private String dedupeKey;
+
+    /** A path inside this application that the notification points to, for example {@code /donor/donations/5}. */
+    @Size(max = 200)
+    @Column(name = "link_path", length = 200)
+    private String linkPath;
+
     protected Notification() {
     }
 
@@ -112,10 +126,44 @@ public class Notification extends BaseEntity {
         this.readAt = at;
     }
 
-    /** Records one delivery attempt and its outcome. Retry policy arrives in Phase 7. */
+    public Instant getNextAttemptAt() {
+        return nextAttemptAt;
+    }
+
+    public String getDedupeKey() {
+        return dedupeKey;
+    }
+
+    public String getLinkPath() {
+        return linkPath;
+    }
+
+    public void setLinkPath(String linkPath) {
+        this.linkPath = linkPath;
+    }
+
+    /** Records one delivery attempt and its outcome. */
     public void recordAttempt(NotificationStatus outcome, Instant at) {
         this.deliveryAttempts++;
         this.lastAttemptAt = at;
         this.status = outcome;
+    }
+
+    /** The delivery worked. */
+    public void markDelivered(Instant at) {
+        recordAttempt(NotificationStatus.DELIVERED, at);
+        this.nextAttemptAt = null;
+    }
+
+    /** The delivery failed for good (a permanent error, or the attempts ran out). */
+    public void markFailed(Instant at) {
+        recordAttempt(NotificationStatus.FAILED, at);
+        this.nextAttemptAt = null;
+    }
+
+    /** The delivery failed for a passing reason: it stays pending and is tried again at {@code retryAt}. */
+    public void scheduleRetry(Instant at, Instant retryAt) {
+        recordAttempt(NotificationStatus.PENDING, at);
+        this.nextAttemptAt = retryAt;
     }
 }

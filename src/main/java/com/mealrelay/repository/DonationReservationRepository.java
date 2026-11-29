@@ -29,6 +29,22 @@ public interface DonationReservationRepository extends JpaRepository<DonationRes
 
     long countByRecipientOrganizationIdAndStatus(Long organizationId, ReservationStatus status);
 
+    /** The id of a donation's ACTIVE reservation, read without loading it (so it can then be locked and read fresh). */
+    @Query("select r.id from DonationReservation r where r.donation.id = :donationId and r.status = :active")
+    Optional<Long> findActiveReservationId(@Param("donationId") Long donationId, @Param("active") ReservationStatus active);
+
+    /**
+     * ACTIVE reservations whose food is still reserved and whose pickup deadline falls within the reminder window:
+     * after {@code now} and at or before {@code until}. Soonest first.
+     */
+    @Query("""
+            select r.id from DonationReservation r join r.donation d
+             where r.status = :active and d.status = :reserved and d.pickupDeadline > :now and d.pickupDeadline <= :until
+             order by d.pickupDeadline asc, r.id asc""")
+    List<Long> findReminderCandidateIds(@Param("now") Instant now, @Param("until") Instant until,
+                                        @Param("active") ReservationStatus active,
+                                        @Param("reserved") DonationStatus reserved, Pageable pageable);
+
     Page<DonationReservation> findByRecipientOrganizationId(Long organizationId, Pageable pageable);
 
     /**

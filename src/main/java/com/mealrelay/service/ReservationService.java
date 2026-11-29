@@ -76,6 +76,7 @@ public class ReservationService {
     private final RecipientEligibilityService eligibility;
     private final MatchScorer scorer;
     private final ReservationProperties properties;
+    private final NotificationService notificationService;
     private final Clock clock;
     private final ZoneId zone;
 
@@ -83,7 +84,9 @@ public class ReservationService {
                               UserRepository users, OrganizationRepository organizations,
                               PickupAssignmentRepository assignments, AuditLogRepository auditLogs,
                               RecipientEligibilityService eligibility, MatchScorer scorer,
-                              ReservationProperties properties, Clock clock, AppProperties appProperties) {
+                              ReservationProperties properties, NotificationService notificationService,
+                              Clock clock, AppProperties appProperties) {
+        this.notificationService = notificationService;
         this.reservations = reservations;
         this.donations = donations;
         this.users = users;
@@ -142,6 +145,10 @@ public class ReservationService {
                     + properties.maxActivePerOrganization() + " active reservations. Release one before reserving more.");
         }
 
+        // plain values for the notification, read now because the claim below clears the persistence context
+        NotificationService.Subject subject = new NotificationService.Subject(donationId, donation.getTitle(),
+                donation.getDonor().getId(), null, organizationId, organization.getName(), null, null, null);
+
         // 3. the atomic claim: only one concurrent caller can change the row from AVAILABLE
         if (donations.claimIfAvailable(donationId, donation.getVersion(), now) != 1) {
             throw explainFailedClaim(donationId, now);
@@ -158,6 +165,7 @@ public class ReservationService {
         }
         audit(userId, "RESERVATION_CREATED", reservation.getId(),
                 "donation=" + donationId + ", organization=" + organizationId + ", AVAILABLE -> RESERVED");
+        notificationService.reservationCreated(subject, userId);
         log.info("User id={} reserved donation id={} for organization id={}", userId, donationId, organizationId);
         return toView(reservations.findById(reservation.getId()).orElseThrow(), Role.RECIPIENT);
     }
@@ -237,6 +245,9 @@ public class ReservationService {
         if (donation.getStatus() != DonationStatus.RESERVED) {
             throw new ReservationConflictException(Reason.NOT_RESERVED, "This donation is not reserved any more.");
         }
+        // plain values for the notifications, read now because the update below clears the persistence context
+        NotificationService.Subject subject = NotificationService.Subject.of(reservation,
+                openPickups.isEmpty() ? null : openPickups.get(0));
 
         Instant now = clock.instant();
         DonationStatus target = donation.getPickupDeadline().isAfter(now) ? DonationStatus.AVAILABLE : DonationStatus.EXPIRED;
@@ -255,6 +266,8 @@ public class ReservationService {
         }
         audit(actorId, "RESERVATION_CANCELLED", reservationId,
                 "by " + actor.getRole() + ", donation=" + donationId + ", RESERVED -> " + target);
+        notificationService.reservationReleased(subject, actorId, actor.getRole(), target == DonationStatus.EXPIRED,
+                !openPickups.isEmpty());
         log.info("User id={} ({}) closed reservation id={}, donation id={} is now {}",
                 actorId, actor.getRole(), reservationId, donationId, target);
         return toView(reservations.findById(reservationId).orElseThrow(), actor.getRole());

@@ -267,6 +267,156 @@ class DonationServiceTests extends IntegrationTestBase {
         assertThat(reload(id).getPickupLatitude()).isNull();
     }
 
+    // ---------- the donor's own device location ----------
+
+    @Test
+    void aPositionFromTheDonorsDeviceIsUsedAndTheAddressIsNotLookedUp() {
+        User donor = saveUser(Role.DONOR);
+        DonationForm form = validDonationForm();
+        form.setDeviceLatitude(new BigDecimal("14.449372"));
+        form.setDeviceLongitude(new BigDecimal("79.987376"));
+
+        FoodDonation saved = reload(service.create(donor.getId(), form).id());
+
+        assertThat(saved.getPickupLatitude()).isEqualByComparingTo("14.449372");
+        assertThat(saved.getPickupLongitude()).isEqualByComparingTo("79.987376");
+        org.mockito.Mockito.verifyNoInteractions(geocoder);
+    }
+
+    @Test
+    void theDevicePositionWinsOverWhatTheAddressWouldGive() {
+        when(geocoder.locate(any(), any(), any())).thenReturn(Optional.of(new Coordinates(18.5, 73.8)));
+        User donor = saveUser(Role.DONOR);
+        DonationForm form = validDonationForm();
+        form.setDeviceLatitude(new BigDecimal("14.45"));
+        form.setDeviceLongitude(new BigDecimal("79.98"));
+
+        FoodDonation saved = reload(service.create(donor.getId(), form).id());
+
+        assertThat(saved.getPickupLatitude()).isEqualByComparingTo("14.45");
+    }
+
+    @Test
+    void aDevicePositionCanBeAddedWhenEditing() {
+        when(geocoder.locate(any(), any(), any())).thenReturn(Optional.of(new Coordinates(18.5, 73.8)));
+        User donor = saveUser(Role.DONOR);
+        Long id = service.create(donor.getId(), validDonationForm()).id();
+
+        DonationForm edit = service.getForEdit(donor.getId(), id);
+        edit.setDeviceLatitude(new BigDecimal("14.45"));
+        edit.setDeviceLongitude(new BigDecimal("79.98"));
+        service.update(donor.getId(), id, edit);
+
+        assertThat(reload(id).getPickupLatitude()).isEqualByComparingTo("14.45");
+        verify(geocoder, times(1)).locate(any(), any(), any()); // only the first save looked the address up
+    }
+
+    @Test
+    void theStoredPositionIsNeverPutBackIntoTheEditForm() {
+        User donor = saveUser(Role.DONOR);
+        DonationForm form = validDonationForm();
+        form.setDeviceLatitude(new BigDecimal("14.45"));
+        form.setDeviceLongitude(new BigDecimal("79.98"));
+        Long id = service.create(donor.getId(), form).id();
+
+        DonationForm edit = service.getForEdit(donor.getId(), id);
+
+        assertThat(edit.getDeviceLatitude()).isNull();
+        assertThat(edit.getDeviceLongitude()).isNull();
+    }
+
+    @Test
+    void editingWithoutANewCaptureKeepsTheDevicePositionWhileTheAddressIsUnchanged() {
+        User donor = saveUser(Role.DONOR);
+        DonationForm form = validDonationForm();
+        form.setDeviceLatitude(new BigDecimal("14.45"));
+        form.setDeviceLongitude(new BigDecimal("79.98"));
+        Long id = service.create(donor.getId(), form).id();
+
+        DonationForm edit = service.getForEdit(donor.getId(), id);
+        edit.setTitle("Renamed");
+        service.update(donor.getId(), id, edit);
+
+        assertThat(reload(id).getPickupLatitude()).isEqualByComparingTo("14.45");
+        org.mockito.Mockito.verifyNoInteractions(geocoder);
+    }
+
+    @Test
+    void changingTheAddressWithoutANewCaptureLooksTheNewAddressUp() {
+        User donor = saveUser(Role.DONOR);
+        DonationForm form = validDonationForm();
+        form.setDeviceLatitude(new BigDecimal("14.45"));
+        form.setDeviceLongitude(new BigDecimal("79.98"));
+        Long id = service.create(donor.getId(), form).id();
+        when(geocoder.locate(any(), any(), any())).thenReturn(Optional.of(new Coordinates(19.07, 72.87)));
+
+        DonationForm moved = service.getForEdit(donor.getId(), id);
+        moved.setPickupAddressLine("5 Marine Drive");
+        moved.setPickupCity("Mumbai");
+        service.update(donor.getId(), id, moved);
+
+        assertThat(reload(id).getPickupLatitude()).isEqualByComparingTo("19.07");
+    }
+
+    @Test
+    void aHalfPositionIsRefused() {
+        User donor = saveUser(Role.DONOR);
+        DonationForm onlyLatitude = validDonationForm();
+        onlyLatitude.setDeviceLatitude(new BigDecimal("14.45"));
+        DonationForm onlyLongitude = validDonationForm();
+        onlyLongitude.setDeviceLongitude(new BigDecimal("79.98"));
+
+        assertThat(errorsOf(donor, onlyLatitude)).containsKey("deviceLongitude");
+        assertThat(errorsOf(donor, onlyLongitude)).containsKey("deviceLatitude");
+    }
+
+    @Test
+    void impossiblePositionsAreRefused() {
+        User donor = saveUser(Role.DONOR);
+        DonationForm tooFarNorth = validDonationForm();
+        tooFarNorth.setDeviceLatitude(new BigDecimal("90.000001"));
+        tooFarNorth.setDeviceLongitude(new BigDecimal("10"));
+        DonationForm tooFarEast = validDonationForm();
+        tooFarEast.setDeviceLatitude(new BigDecimal("10"));
+        tooFarEast.setDeviceLongitude(new BigDecimal("-180.5"));
+        DonationForm tooPrecise = validDonationForm();
+        tooPrecise.setDeviceLatitude(new BigDecimal("14.12345678"));
+        tooPrecise.setDeviceLongitude(new BigDecimal("79.9"));
+        DonationForm nullIsland = validDonationForm();
+        nullIsland.setDeviceLatitude(BigDecimal.ZERO);
+        nullIsland.setDeviceLongitude(BigDecimal.ZERO);
+
+        assertThat(errorsOf(donor, tooFarNorth)).containsKey("deviceLatitude");
+        assertThat(errorsOf(donor, tooFarEast)).containsKey("deviceLongitude");
+        assertThat(errorsOf(donor, tooPrecise)).containsKey("deviceLatitude");
+        assertThat(errorsOf(donor, nullIsland)).containsKey("deviceLatitude");
+    }
+
+    @Test
+    void extremeButValidPositionsAreAccepted() {
+        User donor = saveUser(Role.DONOR);
+        DonationForm form = validDonationForm();
+        form.setDeviceLatitude(new BigDecimal("-90"));
+        form.setDeviceLongitude(new BigDecimal("180"));
+
+        FoodDonation saved = reload(service.create(donor.getId(), form).id());
+
+        assertThat(saved.getPickupLatitude()).isEqualByComparingTo("-90");
+        assertThat(saved.getPickupLongitude()).isEqualByComparingTo("180");
+    }
+
+    @Test
+    void aRefusedPositionSavesNothing() {
+        User donor = saveUser(Role.DONOR);
+        DonationForm form = validDonationForm();
+        form.setDeviceLatitude(new BigDecimal("14.45"));
+        long before = donationRepository.count();
+
+        errorsOf(donor, form);
+
+        assertThat(donationRepository.count()).isEqualTo(before);
+    }
+
     @Test
     void aFailedLookupIsRetriedWhenTheDonationIsSavedAgain() {
         User donor = saveUser(Role.DONOR);

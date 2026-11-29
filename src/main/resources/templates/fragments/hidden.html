@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Explains why some open donations are not shown. Only reasons and counts: never which donations. -->
+<div class="status-banner wait my-3" role="status" th:fragment="notice(hidden)"
+     th:if="${hidden != null and !#lists.isEmpty(hidden)}">
+    <span class="status-icon" aria-hidden="true">&#128065;</span>
+    <div>
+        <strong>Some open donations are hidden from you:</strong>
+        <ul class="mb-2 mt-1">
+            <li th:each="h : ${hidden}">
+                <strong th:text="${h.count}">1</strong>
+                <span th:text="${h.count == 1 ? 'donation' : 'donations'}">donation</span>:
+                <span th:text="${h.reason}">Reason</span>
+            </li>
+        </ul>
+        <div class="small">
+            You can change your travel limit and your storage (refrigerator, freezer) in your
+            <a th:href="@{/recipient/profile}">matching profile</a>. Only tick equipment your organization really has:
+            refrigerated and frozen food is shown only to organizations that can keep it safe.
+        </div>
+    </div>
+</div>
+</body>
+</html>

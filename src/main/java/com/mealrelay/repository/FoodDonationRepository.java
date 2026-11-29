@@ -57,6 +57,29 @@ public interface FoodDonationRepository
         return releaseReserved(id, target, now, DonationStatus.RESERVED);
     }
 
+    /** Ids of donations in one of the given statuses whose pickup deadline is at or before {@code now}, most overdue first. */
+    @Query("""
+            select d.id from FoodDonation d
+             where d.status in :statuses and d.pickupDeadline <= :now
+             order by d.pickupDeadline asc, d.id asc""")
+    List<Long> findOverdueIds(@Param("now") Instant now, @Param("statuses") java.util.Collection<DonationStatus> statuses,
+                              Pageable pageable);
+
+    /**
+     * Expires an overdue donation in one conditional UPDATE. It matches only a donation that is still in one of the
+     * expirable statuses and whose deadline has passed, so food that was picked up or delivered in the meantime is
+     * never touched, and running it twice changes nothing the second time.
+     *
+     * @return 1 if this call expired it, 0 otherwise
+     */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("""
+            update FoodDonation d
+               set d.status = :expired, d.version = d.version + 1, d.updatedAt = :now
+             where d.id = :id and d.status in :statuses and d.pickupDeadline <= :now""")
+    int expire(@Param("id") Long id, @Param("now") Instant now, @Param("expired") DonationStatus expired,
+               @Param("statuses") java.util.Collection<DonationStatus> statuses);
+
     /**
      * Moves a donation from one status to another in one conditional UPDATE, so a pickup or delivery step
      * changes it only if it is still in the status the step expects. Pending changes are flushed first.

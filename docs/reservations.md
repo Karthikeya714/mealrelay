@@ -93,6 +93,7 @@ and its failure ("0 rows") is exactly the information needed for the message.
 
 ## Known limits
 
-- Reserved donations whose deadline passes stay RESERVED until scheduled expiry exists (Phase 7). A reservation can still be released then; the donation becomes EXPIRED.
+- A reserved donation whose deadline passes without being collected is expired by the scheduled job (Phase 7): the donation becomes EXPIRED and the reservation is closed as EXPIRED. Until the job runs, a reservation can still be released, which also expires the donation. See [notifications.md](notifications.md).
+- Reserving, releasing and every pickup step notify the other parties in the same transaction (Phase 7).
 - A reservation becomes `FULFILLED` when the delivery is confirmed (Phase 6, see [pickups.md](pickups.md)).
 - Concurrency tests run against the disposable PostgreSQL used by all tests, with real threads and real commits. Testcontainers was not used because no container engine is available on the development machine.

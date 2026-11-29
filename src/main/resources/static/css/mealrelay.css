@@ -467,3 +467,49 @@ a.stat-card:hover {
   border-radius: .75rem;
   pointer-events: none;
 }
+
+/* ---------- notifications ---------- */
+.mr-badge {
+  position: absolute;
+  top: -.45rem;
+  right: -.45rem;
+  min-width: 1.2rem;
+  padding: 0 .3rem;
+  border-radius: 1rem;
+  background: #dc3545;
+  color: #fff;
+  font-size: .72rem;
+  font-weight: 700;
+  line-height: 1.2rem;
+  text-align: center;
+}
+
+.notice-list { display: flex; flex-direction: column; gap: .6rem; }
+
+.notice {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: .9rem 1.1rem;
+  background: #fff;
+  border: 1px solid #e3ece7;
+  border-radius: var(--mr-radius);
+  box-shadow: var(--mr-shadow);
+}
+
+.notice-body { flex: 1; min-width: 0; }
+.notice-unread { border-left: .35rem solid var(--mr-orange); background: #fffdf6; }
+.notice-read { opacity: .85; }
+
+.notice-dot {
+  width: .6rem;
+  height: .6rem;
+  border-radius: 50%;
+  background: var(--mr-orange);
+  display: inline-block;
+}
+
+/* the bell is always visible, so give it a comfortable size */
+.mr-bell { padding: .3rem .6rem; line-height: 1.4; }
+.mr-bell-icon { font-size: 1.1rem; }

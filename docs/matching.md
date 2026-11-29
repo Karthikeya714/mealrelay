@@ -89,6 +89,14 @@ donation, the address is looked up with a `Geocoder` (`service/geo`). The implem
 Nominatim server, trying the full address first, then postal code and city, then the city alone (a city-only match
 puts the point at the middle of the city, so distances are rough).
 
+- **Donor's own device position (optional):** on the donation form, "Use my current location" asks the browser for the
+  donor's position (the browser shows its own permission prompt, only after the button is pressed). The position is sent
+  as `deviceLatitude`/`deviceLongitude` and, when present, **replaces the address lookup** for that donation. It is
+  validated on the server (both or neither, within range, at most 6 decimals, not 0,0), never pre-filled when editing, and
+  dropped by the page if the donor edits the address afterwards. Editing a donation keeps its stored position while the
+  address is unchanged; a changed address without a fresh capture is looked up again. It is used only for matching and is
+  never shown to recipients. Browsers allow location only on https or `http://localhost`, and the site's
+  `Permissions-Policy` header allows location and camera for its own pages only (microphone blocked).
 - **Only when needed:** the lookup runs when the address changes or the last lookup found nothing, not on every save.
 - **Never blocks saving:** if the address is not found, the server is down or slow (default timeout 4 s), the record
   is saved without a position and its distance factor is neutral. The recipient sees a warning; saving again retries.
@@ -131,4 +139,4 @@ routing service can replace it by providing another bean; the scoring rules do n
 
 - Scoring happens in memory over at most `max-candidates` donations, ordered by earliest deadline. If more than that are open at once, the latest-expiring ones are not considered.
 - The ranking is not personalised by history; two identical recipients see identical results.
-- There is no automatic expiry yet (Phase 7); donations past their deadline are simply never shown.
+- Donations past their deadline are never shown, and a scheduled job expires them (Phase 7, see [notifications.md](notifications.md)).

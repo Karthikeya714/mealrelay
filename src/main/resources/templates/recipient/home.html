@@ -88,6 +88,9 @@
                 <p class="mb-0">No donations match right now. New donations appear here as soon as donors publish them.</p>
             </div>
         </div>
+        <th:block th:if="${#lists.isEmpty(picks)}">
+            <div th:replace="~{fragments/hidden :: notice(${hidden})}"></div>
+        </th:block>
         <div th:each="r : ${picks}">
             <div th:replace="~{fragments/recommendation :: card(${r})}"></div>
         </div>

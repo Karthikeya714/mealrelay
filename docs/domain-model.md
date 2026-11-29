@@ -153,6 +153,9 @@ PK = identity primary key. All foreign keys are `NOT NULL` unless noted.
 | FK `recipient_user_id`; `donation_id` (nullable) | links |
 | `idx_notifications_recipient_read` | unread notifications per user |
 | `idx_notifications_status`, `idx_notifications_donation` | delivery processing, FK lookup |
+| `next_attempt_at`, `uq_notifications_dedupe_key` (partial unique), `idx_notifications_pending_due` (added in V7) | retry scheduling; once-only reminders; the dispatcher's due-notifications query |
+| `link_path`, `ck_notifications_link_path` (added in V7) | the page a notification points to: always a path on this site |
+| `ck_notifications_type` (replaced in V7) | adds `RESERVATION_RELEASED`, `PICKUP_CANCELLED`, `PICKUP_FAILED` |
 
 ### `audit_logs`
 | Constraint / index | Purpose |

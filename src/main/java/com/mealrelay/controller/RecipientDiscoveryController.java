@@ -98,6 +98,7 @@ public class RecipientDiscoveryController {
         model.addAttribute("verificationStatus", status);
         boolean verified = status == VerificationStatus.VERIFIED;
         model.addAttribute("picks", verified ? matchingService.topRecommendations(user.getId(), HOME_PICKS) : List.of());
+        model.addAttribute("hidden", verified ? matchingService.hiddenReasons(user.getId(), MatchCriteria.top(HOME_PICKS)) : List.of());
         model.addAttribute("hasLocation", profileService.hasLocation(user.getId()));
         model.addAttribute("activeReservations", reservationService.activeCount(user.getId()));
         return "recipient/home";
@@ -126,6 +127,7 @@ public class RecipientDiscoveryController {
         if (status == VerificationStatus.VERIFIED) {
             Page<Recommendation> results = matchingService.recommend(user.getId(), criteria);
             model.addAttribute("page", results);
+            model.addAttribute("hidden", matchingService.hiddenReasons(user.getId(), criteria));
         }
         return "recipient/donations";
     }

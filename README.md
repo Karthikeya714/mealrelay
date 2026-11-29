@@ -4,12 +4,12 @@ MealRelay is a food-surplus rescue platform. It helps food donors coordinate wit
 organizations and volunteers so suitable surplus food is collected and distributed safely before its
 pickup deadline.
 
-> **Status: Phase 6 (volunteer pickup and delivery).** Users can register, sign in and sign out;
+> **Status: Phase 7 (notifications and automatic expiry).** Users can register, sign in and sign out;
 > administrators verify recipient organizations; donors create, edit, publish and cancel surplus-food
 > listings; verified recipients see ranked, explained recommendations and can reserve a donation, which
 > no other organization can then claim; volunteers accept pickups and deliver the food, and the receiving
-> organization confirms the handover with a one-time QR code. Notifications and automatic expiry are not
-> built yet (Phase 7). See [Roadmap](#roadmap).
+> organization confirms the handover with a one-time QR code. Everyone gets in-app notifications and
+> deadline reminders, and overdue donations expire automatically. See [Roadmap](#roadmap).
 
 **Food safety:** the platform must not assume that all surplus food is safe to redistribute. Donors
 will provide accurate handling details and unsuitable donations must be rejectable. Local food-safety
@@ -28,7 +28,7 @@ The core workflow (built over later phases):
 5. Collection and delivery are confirmed and recorded.
 6. The platform tracks outcomes, failed pickups and verified impact.
 
-Not yet built (see roadmap): notifications, automatic expiry, analytics, Docker, CI.
+Not yet built (see roadmap): analytics, admin tools, Docker, CI.
 
 ## Tech stack
 
@@ -204,6 +204,27 @@ food picked up, and the receiving organization confirms the delivery and the qua
 
 Full rules, privacy table and settings: [docs/pickups.md](docs/pickups.md).
 
+### Notifications, reminders and automatic expiry
+
+Every signed-in role has a notification center (the bell in the navigation bar, `/notifications`). Reserving,
+releasing and each pickup step notify the other parties, in the same database transaction as the event. A background
+job (every minute by default) does three things, each safe to repeat and safe across restarts because its state is in
+the database:
+
+- **Expires** donations past their pickup deadline: AVAILABLE ones, and RESERVED ones nobody collected (their reservation
+  closes and a volunteer who has not collected is released). Food that was **picked up or delivered is never touched**,
+  however late. The decisive step is one conditional `UPDATE`, each donation is its own transaction, and expiry is
+  audited with the system as actor.
+- **Reminds** the recipient organization and the assigned volunteer when reserved food is within an hour of its deadline.
+  Each reminder is once-only (a unique key plus `ON CONFLICT DO NOTHING`).
+- **Delivers** notifications through channels, recording the status and attempts. Transient failures retry with a wait that
+  doubles (30 s up to 1 h) and give up after 5 attempts; permanent ones fail at once. Delivery uses row locks that skip
+  rows another worker holds, so nothing is delivered twice. Email can be added behind the `NotificationChannel`
+  interface; **no email sender is included**.
+
+Time-based rules are tested with a movable clock. Full rules, who is told what and the settings:
+[docs/notifications.md](docs/notifications.md).
+
 ### Database migrations
 
 Flyway runs automatically at startup and applies `src/main/resources/db/migration/V*.sql` in order.
@@ -235,30 +256,40 @@ PostgreSQL) is used instead.
 ## Roadmap
 
 0 setup (done) - 1 domain model (done) - 2 authentication and verification (done) - 3 donation management (done) -
-4 matching (done) - 5 reservations and concurrency (done) - 6 pickup and delivery (this) -
-7 notifications and expiry - 8 analytics and admin - 9 hardening - 10 release.
+4 matching (done) - 5 reservations and concurrency (done) - 6 pickup and delivery (done) -
+7 notifications and expiry (this) - 8 analytics and admin - 9 hardening - 10 release.
 Details and acceptance criteria are in the plan file.
 
-## Known limitations (Phase 6)
+## Known limitations (Phase 7)
+
+- In-app notifications only. There is no email, SMS or push sender (the `NotificationChannel` interface for one exists), so none is claimed to work.
+- Volunteers are not notified when a new pickup appears on the board; they use the board.
+- Notifications are never deleted automatically (no retention rule), and there is no admin page for notifications or failed deliveries (Phase 8).
+- One reminder per person per reservation, at the first run inside the one-hour window; there is no second, closer reminder.
+- Food on the road never expires and has no transit-time limit: nothing warns or fails automatically when a delivery takes very long.
+- Expiry and reminders are as punctual as the scheduler interval (default one minute). Several servers may run the jobs together safely, but this was tested with threads on one machine, not with two real servers.
+- The Phase 7 pages were checked with automated tests and one real HTTP run with the real scheduler, not in a browser by a person.
+
+### Carried over from Phase 6
 
 - No GPS tracking and no maps (excluded by the plan for this phase): volunteers get addresses, not routes.
 - Only volunteer pickups and recipient self-collection are offered; donor delivery exists in the database only.
 - A recipient cannot reject or dispute a delivery in the app; it can confirm a smaller quantity. A failed delivery (after pickup) ends the donation as EXPIRED.
 - Any enabled volunteer account can take pickups (at most 3 at once, `mealrelay.pickups.max-active-per-volunteer`); there is no vetting, vehicle or availability profile.
 - The QR code can be read by the in-app scanner (`/recipient/scan`, which needs https or `localhost` for the camera), by a phone's camera app, or by pasting the link. For phones set `mealrelay.pickups.public-base-url` (`MEALRELAY_PICKUPS_PUBLIC_BASE_URL`) to an address the phone can reach; see [docs/pickups.md](docs/pickups.md). The scanner was not tried with a physical camera.
-- Nobody is notified of reservation or pickup events, and nothing expires automatically (Phase 7).
 - There are no admin pages for pickups or reservations; admins can cancel or fail a pickup in the service layer only (Phase 8).
 - The Phase 6 pages were checked with automated tests and one real HTTP run, not in a browser by a person, and the QR code was decoded by software, not scanned with a phone.
 - The concurrency tests use a real PostgreSQL but not Testcontainers (no container engine here); they pass, and they fail when the protections are removed.
 
 ### Carried over from Phase 5
 
-- A reservation whose deadline passes stays RESERVED until scheduled expiry exists (Phase 7); it can still be released, which expires the donation.
+- An uncollected reservation past its deadline is expired by the scheduled job; before the job runs it can still be released, which also expires the donation.
 - Releasing a reservation cancels a pickup that has not collected the food yet, and is refused once the food is picked up.
 - At most 5 active reservations per organization (`mealrelay.reservations.max-active-per-organization`); there is no per-donation quantity split, so a donation is claimed whole.
 
 ### Carried over from Phase 4
 
+- Donors can press "Use my current location" on the donation form (browser permission, https or `localhost` only) to give an exact position instead of relying on the address lookup; recipients' positions still come from their address (see `docs/matching.md`). The location button was tested with a fake location API in automated tests, not with a real device.
 - Distances are straight-line estimates, not driving distances. They come from the typed address, which is looked up on OpenStreetMap Nominatim when it is saved (see "Address lookup" in `docs/matching.md`). If an address cannot be found the record is still saved and the distance factor is neutral. If only the city is found, the point is the middle of the city. The lookup needs internet access and sends the address to the Nominatim server.
 - Matching examines at most 500 open donations per request (earliest deadlines first); see [docs/matching.md](docs/matching.md).
 - Recommendations show the city only; the exact pickup address appears on the reservation page after reserving.
@@ -266,12 +297,12 @@ Details and acceptance criteria are in the plan file.
 
 ### Carried over from Phase 3
 
-- Listings are not expired automatically. An open listing past its deadline shows a "deadline passed" badge until scheduled expiry (Phase 7).
+- An open listing past its deadline shows a "deadline passed" badge until the scheduled job expires it (at most about a minute by default).
 - Admins can modify any donation in the service layer, but there is no admin page for donations yet (Phase 8).
 - One time zone for the whole installation (`APP_TIME_ZONE`); no per-user time zones.
 - No maximum "hours after preparation" rule: the platform does not judge food safety. Local regulations apply to donors.
 - Two simultaneous edits of one listing are caught by an optimistic lock and show a message; that path is not covered by an automated test.
-- Cancelling a donation does not yet notify anyone (Phase 7).
+- Cancelling an unreserved donation notifies nobody (nobody holds a stake in it).
 
 - No brute-force protection on login (no rate limiting or lockout); planned for the hardening phase.
 - Registering with an email that already exists reveals that the email is registered (a common usability trade-off; login errors are generic).

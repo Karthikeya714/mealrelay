@@ -78,6 +78,7 @@
         </p>
 
         <p class="text-body-secondary" th:if="${page.empty}">No donations match.</p>
+        <div th:replace="~{fragments/hidden :: notice(${hidden})}"></div>
         <div th:each="r : ${page.content}">
             <div th:replace="~{fragments/recommendation :: card(${r})}"></div>
         </div>

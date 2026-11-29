@@ -81,6 +81,10 @@ class PickupConcurrencyTests {
         String userList = ids(userIds);
         String reservationSubquery = "(select id from donation_reservations where donation_id in (" + donationList + "))";
         String assignmentSubquery = "(select id from pickup_assignments where reservation_id in " + reservationSubquery + ")";
+        if (!donationIds.isEmpty() || !userIds.isEmpty()) {
+            jdbc.update("delete from notifications where donation_id in (" + donationList + ") or recipient_user_id in ("
+                    + userList + ")");
+        }
         if (!donationIds.isEmpty()) {
             jdbc.update("delete from handover_tokens where assignment_id in " + assignmentSubquery);
             jdbc.update("delete from delivery_confirmations where assignment_id in " + assignmentSubquery);

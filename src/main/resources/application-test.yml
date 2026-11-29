@@ -3,6 +3,9 @@
 # Use a dedicated, disposable database; the tests roll back, but Flyway creates the schema in it.
 # Testcontainers is introduced in Phase 5.
 mealrelay:
+  scheduling:
+    # Tests call the expiry, reminder and delivery services directly, with a controllable clock.
+    enabled: false
   pickups:
     # Tests build links from the request, whatever a developer put in .env.
     public-base-url: ""

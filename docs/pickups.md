@@ -158,7 +158,7 @@ confirms the delivery directly in the app.
 - The recipient cannot reject a delivery (disputes) in the app; it can only confirm a smaller quantity. The
   `REJECTED` and `DISPUTED` delivery statuses exist in the database for later.
 - A volunteer is any enabled VOLUNTEER account; there is no vetting, vehicle or availability profile yet.
-- Nobody is notified of pickup events (Phase 7), and a reserved donation past its deadline is not expired automatically yet.
+- Pickup events notify the other parties and reserved food past its deadline expires automatically (Phase 7, see [notifications.md](notifications.md)), but food that is already on the road never expires and has no transit time limit: nothing warns when a delivery takes very long.
 - No admin pages for pickups; admins can cancel or fail one in the service layer only (Phase 8).
 - The in-app scanner was tested by decoding the server's real QR image with the same library it uses, and by automated tests of
   the pages and the scan endpoint, but **not** with a physical camera or in a browser by a person.

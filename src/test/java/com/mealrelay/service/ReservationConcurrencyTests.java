@@ -79,6 +79,10 @@ class ReservationConcurrencyTests {
         String donationList = ids(donationIds);
         String userList = ids(userIds);
         String organizationList = ids(organizationIds);
+        if (!donationIds.isEmpty() || !userIds.isEmpty()) {
+            jdbc.update("delete from notifications where donation_id in (" + donationList + ") or recipient_user_id in ("
+                    + userList + ")");
+        }
         if (!donationIds.isEmpty()) {
             jdbc.update("delete from pickup_assignments where reservation_id in "
                     + "(select id from donation_reservations where donation_id in (" + donationList + "))");
