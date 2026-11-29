@@ -12,7 +12,7 @@ class SchemaMigrationTests extends PersistenceTestBase {
     void allMigrationsAppliedSuccessfully() {
         List<String> versions = jdbc.queryForList(
                 "SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank", String.class);
-        assertThat(versions).containsSequence("1", "2", "3", "4");
+        assertThat(versions).containsSequence("1", "2", "3", "4", "5", "6");
     }
 
     @Test
@@ -21,7 +21,7 @@ class SchemaMigrationTests extends PersistenceTestBase {
                 "SELECT table_name FROM information_schema.tables WHERE table_schema = current_schema()",
                 String.class);
         assertThat(tables).contains("users", "organizations", "food_donations", "donation_reservations",
-                "pickup_assignments", "delivery_confirmations", "notifications", "audit_logs");
+                "pickup_assignments", "delivery_confirmations", "handover_tokens", "notifications", "audit_logs");
     }
 
     @Test
@@ -33,7 +33,8 @@ class SchemaMigrationTests extends PersistenceTestBase {
                 "idx_food_donations_status_deadline", "idx_food_donations_donor_status",
                 "uq_donation_reservations_one_active", "idx_donation_reservations_recipient_status",
                 "uq_pickup_assignments_one_open", "idx_pickup_assignments_volunteer_status",
-                "uq_delivery_confirmations_assignment", "idx_notifications_recipient_read",
+                "uq_delivery_confirmations_assignment", "uq_handover_tokens_one_live", "uq_handover_tokens_hash",
+                "idx_notifications_recipient_read",
                 "idx_audit_logs_entity", "idx_audit_logs_occurred_at");
     }
 

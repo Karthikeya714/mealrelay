@@ -7,6 +7,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -63,7 +64,7 @@ class RecipientDiscoveryControllerTests extends IntegrationTestBase {
                 .andExpect(view().name("recipient/home"))
                 .andExpect(content().string(containsString("Warm lentil soup")))
                 .andExpect(content().string(containsString("Why is this recommended?")))
-                .andExpect(content().string(containsString("Add your location")));
+                .andExpect(content().string(containsString("Check your address")));
     }
 
     @Test
@@ -240,7 +241,7 @@ class RecipientDiscoveryControllerTests extends IntegrationTestBase {
         User recipient = saveRecipient(VerificationStatus.VERIFIED);
 
         mockMvc.perform(post("/recipient/profile").with(csrf()).with(signedIn(recipient))
-                        .param("latitude", "18.5204").param("longitude", "73.8567").param("maxTravelKm", "12")
+                        .param("addressLine", "12 River Road").param("city", "Pune").param("maxTravelKm", "12")
                         .param("hasRefrigeration", "true").param("preferredCategories", "BAKERY", "DAIRY")
                         .param("contactPhone", "020 5555 0100"))
                 .andExpect(status().is3xxRedirection())
@@ -263,6 +264,7 @@ class RecipientDiscoveryControllerTests extends IntegrationTestBase {
 
         // the browser sends the hidden marker fields but no value for unticked boxes
         mockMvc.perform(post("/recipient/profile").with(csrf()).with(signedIn(recipient))
+                        .param("addressLine", "12 River Road").param("city", "Pune")
                         .param("_hasRefrigeration", "on").param("_hasFreezer", "on"))
                 .andExpect(status().is3xxRedirection());
         organizations.flush();
@@ -277,6 +279,7 @@ class RecipientDiscoveryControllerTests extends IntegrationTestBase {
         User recipient = saveRecipient(VerificationStatus.PENDING);
 
         mockMvc.perform(post("/recipient/profile").with(csrf()).with(signedIn(recipient))
+                        .param("addressLine", "12 River Road").param("city", "Pune")
                         .param("maxTravelKm", "10").param("verificationStatus", "VERIFIED")
                         .param("organizationType", "DONOR").param("name", "Hacked").param("id", "1"))
                 .andExpect(status().is3xxRedirection());
@@ -293,10 +296,10 @@ class RecipientDiscoveryControllerTests extends IntegrationTestBase {
         User recipient = saveRecipient(VerificationStatus.VERIFIED);
 
         mockMvc.perform(post("/recipient/profile").with(csrf()).with(signedIn(recipient))
-                        .param("latitude", "95").param("longitude", "73.8").param("maxTravelKm", "9999"))
+                        .param("addressLine", "").param("city", "Pune").param("maxTravelKm", "9999"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("recipient/profile"))
-                .andExpect(model().attributeHasFieldErrors("form", "latitude", "maxTravelKm"))
+                .andExpect(model().attributeHasFieldErrors("form", "addressLine", "maxTravelKm"))
                 .andExpect(content().string(containsString("Please fix the highlighted fields.")));
         organizations.flush();
 
@@ -308,8 +311,45 @@ class RecipientDiscoveryControllerTests extends IntegrationTestBase {
         User recipient = saveRecipient(VerificationStatus.VERIFIED);
 
         mockMvc.perform(post("/recipient/profile").with(csrf()).with(signedIn(recipient))
-                        .param("latitude", "abc").param("maxTravelKm", "ten"))
+                        .param("addressLine", "12 River Road").param("city", "Pune").param("maxTravelKm", "ten"))
                 .andExpect(status().isOk())
-                .andExpect(model().attributeHasFieldErrors("form", "latitude", "maxTravelKm"));
+                .andExpect(model().attributeHasFieldErrors("form", "maxTravelKm"));
+    }
+
+    @Test
+    void theProfileFormAsksForAnAddressNotCoordinates() throws Exception {
+        User recipient = saveRecipient(VerificationStatus.VERIFIED);
+
+        mockMvc.perform(get("/recipient/profile").with(signedIn(recipient)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("name=\"addressLine\"")))
+                .andExpect(content().string(containsString("name=\"city\"")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Latitude"))))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Longitude"))));
+    }
+
+    @Test
+    void coordinatesPostedByHandAreIgnored() throws Exception {
+        User recipient = saveRecipient(VerificationStatus.VERIFIED);
+
+        mockMvc.perform(post("/recipient/profile").with(csrf()).with(signedIn(recipient))
+                        .param("addressLine", "12 River Road").param("city", "Pune")
+                        .param("latitude", "1.5").param("longitude", "2.5"))
+                .andExpect(status().is3xxRedirection());
+        organizations.flush();
+
+        Organization saved = organizations.findById(recipient.getOrganization().getId()).orElseThrow();
+        assertThat(saved.getLatitude()).isNull();
+        assertThat(saved.getLongitude()).isNull();
+    }
+
+    @Test
+    void anAddressThatCannotBeLocatedShowsAWarningAfterSaving() throws Exception {
+        User recipient = saveRecipient(VerificationStatus.VERIFIED);
+
+        mockMvc.perform(post("/recipient/profile").with(csrf()).with(signedIn(recipient))
+                        .param("addressLine", "12 River Road").param("city", "Pune"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(flash().attributeExists("success", "warning"));
     }
 }

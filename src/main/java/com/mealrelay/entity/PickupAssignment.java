@@ -57,6 +57,11 @@ public class PickupAssignment extends BaseEntity {
     @Column(name = "closed_reason", length = 500)
     private String closedReason;
 
+    /** Who cancelled or failed the assignment. Null for a delivered one and for rows made before Phase 6. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "closed_by_user_id")
+    private User closedBy;
+
     protected PickupAssignment() {
     }
 
@@ -102,7 +107,14 @@ public class PickupAssignment extends BaseEntity {
         return closedReason;
     }
 
-    /** Raw state change used by the persistence layer and tests; Phase 6 adds validated transitions. */
+    public User getClosedBy() {
+        return closedBy;
+    }
+
+    /**
+     * Raw state changes. The rules about who may make them and from which state live in
+     * {@code PickupService} and {@code AssignmentTransitions}, not here.
+     */
     public void recordPickedUp(Instant at) {
         this.status = AssignmentStatus.PICKED_UP;
         this.pickedUpAt = at;
@@ -117,5 +129,10 @@ public class PickupAssignment extends BaseEntity {
         this.status = finalStatus;
         this.closedAt = at;
         this.closedReason = reason;
+    }
+
+    public void recordClosed(AssignmentStatus finalStatus, Instant at, String reason, User actor) {
+        recordClosed(finalStatus, at, reason);
+        this.closedBy = actor;
     }
 }

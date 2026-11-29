@@ -15,7 +15,7 @@
 
     <th:block th:if="${verificationStatus != null and verificationStatus.name() == 'VERIFIED'}">
         <div class="alert alert-info" role="status" th:unless="${hasLocation}">
-            Distances are not calculated yet. <a th:href="@{/recipient/profile}">Add your location</a>
+            Distances are not calculated yet. <a th:href="@{/recipient/profile}">Check your address</a>
             so nearby donations rank higher and the distance filter works.
         </div>
 

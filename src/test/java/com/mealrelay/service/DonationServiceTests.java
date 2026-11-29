@@ -2,6 +2,10 @@ package com.mealrelay.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import com.mealrelay.IntegrationTestBase;
 import com.mealrelay.dto.DonationForm;
@@ -17,6 +21,8 @@ import com.mealrelay.entity.User;
 import com.mealrelay.exception.DonationValidationException;
 import com.mealrelay.exception.InvalidDonationStateException;
 import com.mealrelay.exception.ResourceNotFoundException;
+import com.mealrelay.service.geo.Geocoder;
+import com.mealrelay.service.matching.Coordinates;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -24,12 +30,14 @@ import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 /** Donation rules: validation, ownership, allowed states, filtering. The session role is DONOR unless a test says otherwise. */
 @WithMockUser(roles = "DONOR")
@@ -41,6 +49,9 @@ class DonationServiceTests extends IntegrationTestBase {
 
     @Autowired
     private DonationService service;
+
+    @MockitoBean
+    private Geocoder geocoder;
 
     private Map<String, String> errorsOf(User donor, DonationForm form) {
         return org.junit.jupiter.api.Assertions.assertThrows(DonationValidationException.class,
@@ -199,29 +210,73 @@ class DonationServiceTests extends IntegrationTestBase {
         assertThat(errorsOf(donor, form)).containsKeys("title", "description", "handlingNotes", "allergenInfo");
     }
 
-    @Test
-    void coordinatesMustBeBothPresentOrBothAbsentAndInRange() {
-        User donor = saveUser(Role.DONOR);
-        DonationForm onlyLatitude = validDonationForm();
-        onlyLatitude.setPickupLatitude(new BigDecimal("18.5"));
-        DonationForm outOfRange = validDonationForm();
-        outOfRange.setPickupLatitude(new BigDecimal("91"));
-        outOfRange.setPickupLongitude(new BigDecimal("73.8"));
+    // ---------- address lookup ----------
 
-        assertThat(errorsOf(donor, onlyLatitude)).containsKey("pickupLongitude");
-        assertThat(errorsOf(donor, outOfRange)).containsKey("pickupLatitude");
+    @Test
+    void theMapPositionIsWorkedOutFromTheAddress() {
+        when(geocoder.locate(any(), any(), any())).thenReturn(Optional.of(new Coordinates(18.52043, 73.856744)));
+        User donor = saveUser(Role.DONOR);
+
+        FoodDonation saved = reload(service.create(donor.getId(), validDonationForm()).id());
+
+        assertThat(saved.getPickupLatitude()).isEqualByComparingTo("18.520430");
+        assertThat(saved.getPickupLongitude()).isEqualByComparingTo("73.856744");
     }
 
     @Test
-    void validCoordinatesAreStored() {
+    void anAddressThatCannotBeFoundStillSavesTheDonationWithoutAPosition() {
         User donor = saveUser(Role.DONOR);
-        DonationForm form = validDonationForm();
-        form.setPickupLatitude(new BigDecimal("18.520430"));
-        form.setPickupLongitude(new BigDecimal("73.856744"));
 
-        FoodDonation saved = reload(service.create(donor.getId(), form).id());
+        FoodDonation saved = reload(service.create(donor.getId(), validDonationForm()).id());
 
-        assertThat(saved.getPickupLatitude()).isEqualByComparingTo("18.520430");
+        assertThat(saved.getPickupAddressLine()).isNotBlank();
+        assertThat(saved.getPickupLatitude()).isNull();
+        assertThat(saved.getPickupLongitude()).isNull();
+    }
+
+    @Test
+    void editingWithoutChangingTheAddressDoesNotLookItUpAgain() {
+        when(geocoder.locate(any(), any(), any())).thenReturn(Optional.of(new Coordinates(18.5, 73.8)));
+        User donor = saveUser(Role.DONOR);
+        Long id = service.create(donor.getId(), validDonationForm()).id();
+
+        DonationForm edit = service.getForEdit(donor.getId(), id);
+        edit.setTitle("A new title");
+        service.update(donor.getId(), id, edit);
+
+        verify(geocoder, times(1)).locate(any(), any(), any());
+        assertThat(reload(id).getPickupLatitude()).isEqualByComparingTo("18.5");
+    }
+
+    @Test
+    void changingTheAddressMovesThePositionAndAnUnfoundOneClearsIt() {
+        when(geocoder.locate(any(), any(), any())).thenReturn(Optional.of(new Coordinates(18.5, 73.8)));
+        User donor = saveUser(Role.DONOR);
+        Long id = service.create(donor.getId(), validDonationForm()).id();
+
+        when(geocoder.locate(any(), any(), any())).thenReturn(Optional.of(new Coordinates(19.07, 72.87)));
+        DonationForm moved = service.getForEdit(donor.getId(), id);
+        moved.setPickupAddressLine("5 Marine Drive");
+        service.update(donor.getId(), id, moved);
+        assertThat(reload(id).getPickupLatitude()).isEqualByComparingTo("19.07");
+
+        when(geocoder.locate(any(), any(), any())).thenReturn(Optional.empty());
+        DonationForm lost = service.getForEdit(donor.getId(), id);
+        lost.setPickupAddressLine("Somewhere unknown");
+        service.update(donor.getId(), id, lost);
+        assertThat(reload(id).getPickupLatitude()).isNull();
+    }
+
+    @Test
+    void aFailedLookupIsRetriedWhenTheDonationIsSavedAgain() {
+        User donor = saveUser(Role.DONOR);
+        Long id = service.create(donor.getId(), validDonationForm()).id();
+        assertThat(reload(id).getPickupLatitude()).isNull();
+
+        when(geocoder.locate(any(), any(), any())).thenReturn(Optional.of(new Coordinates(18.5, 73.8)));
+        service.update(donor.getId(), id, service.getForEdit(donor.getId(), id));
+
+        assertThat(reload(id).getPickupLatitude()).isEqualByComparingTo("18.5");
     }
 
     @Test

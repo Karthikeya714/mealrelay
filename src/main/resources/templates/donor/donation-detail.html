@@ -110,6 +110,17 @@
             </tbody>
         </table>
     </div>
+
+    <h2 class="h5 mt-4">Pickup and delivery</h2>
+    <p class="text-body-secondary" th:if="${#lists.isEmpty(pickups)}">No pickup has been arranged yet.</p>
+    <div class="panel mb-3" th:each="p : ${pickups}">
+        <div class="d-flex flex-wrap justify-content-between gap-2 mb-2">
+            <div><th:block th:replace="~{fragments/pickup :: carrier(${p})}"></th:block>
+                <span class="text-body-secondary">&rarr; <span th:text="${p.recipientName}">Organization</span></span></div>
+            <th:block th:replace="~{fragments/pickup :: badge(${p})}"></th:block>
+        </div>
+        <ul class="soon-list" th:replace="~{fragments/pickup :: timeline(${p})}"></ul>
+    </div>
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 <th:block th:replace="~{fragments/layout :: scripts}"></th:block>

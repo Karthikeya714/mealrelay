@@ -18,7 +18,8 @@ class DonationTransitionsTests {
                     DonationStatus.EXPIRED, DonationStatus.REJECTED),
             DonationStatus.RESERVED, EnumSet.of(DonationStatus.AVAILABLE, DonationStatus.PICKED_UP,
                     DonationStatus.EXPIRED),
-            DonationStatus.PICKED_UP, EnumSet.of(DonationStatus.COMPLETED),
+            // EXPIRED here is a failed delivery: the food was collected but could not be handed over
+            DonationStatus.PICKED_UP, EnumSet.of(DonationStatus.COMPLETED, DonationStatus.EXPIRED),
             DonationStatus.COMPLETED, EnumSet.noneOf(DonationStatus.class),
             DonationStatus.EXPIRED, EnumSet.noneOf(DonationStatus.class),
             DonationStatus.CANCELLED, EnumSet.noneOf(DonationStatus.class),
@@ -58,11 +59,23 @@ class DonationTransitionsTests {
     }
 
     @Test
-    void handedOverDonationsCanNeverExpireOrBeCancelled() {
-        for (DonationStatus status : EnumSet.of(DonationStatus.PICKED_UP, DonationStatus.COMPLETED)) {
-            assertThat(DonationTransitions.isAllowed(status, DonationStatus.EXPIRED)).isFalse();
-            assertThat(DonationTransitions.isAllowed(status, DonationStatus.CANCELLED)).isFalse();
+    void collectedFoodCanNeverBeCancelledOrGoBackOnTheShelf() {
+        for (DonationStatus to : EnumSet.of(DonationStatus.CANCELLED, DonationStatus.AVAILABLE,
+                DonationStatus.RESERVED, DonationStatus.REJECTED)) {
+            assertThat(DonationTransitions.isAllowed(DonationStatus.PICKED_UP, to)).as("PICKED_UP -> " + to).isFalse();
         }
+    }
+
+    @Test
+    void completedDonationsCanNeverExpireOrBeCancelled() {
+        assertThat(DonationTransitions.isAllowed(DonationStatus.COMPLETED, DonationStatus.EXPIRED)).isFalse();
+        assertThat(DonationTransitions.isAllowed(DonationStatus.COMPLETED, DonationStatus.CANCELLED)).isFalse();
+    }
+
+    @Test
+    void aFailedDeliveryIsTheOnlyWayCollectedFoodExpires() {
+        assertThat(DonationTransitions.isAllowed(DonationStatus.PICKED_UP, DonationStatus.EXPIRED)).isTrue();
+        assertThat(DonationTransitions.isAllowed(DonationStatus.PICKED_UP, DonationStatus.COMPLETED)).isTrue();
     }
 
     @Test

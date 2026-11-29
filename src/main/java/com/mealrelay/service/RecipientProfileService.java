@@ -7,6 +7,8 @@ import com.mealrelay.entity.OrganizationType;
 import com.mealrelay.entity.Role;
 import com.mealrelay.entity.User;
 import com.mealrelay.exception.ProfileValidationException;
+import com.mealrelay.service.geo.Geocoder;
+import com.mealrelay.service.matching.Coordinates;
 import com.mealrelay.repository.AuditLogRepository;
 import com.mealrelay.repository.OrganizationRepository;
 import com.mealrelay.repository.UserRepository;
@@ -14,6 +16,8 @@ import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.security.access.AccessDeniedException;
@@ -35,13 +39,15 @@ public class RecipientProfileService {
     private final OrganizationRepository organizations;
     private final AuditLogRepository auditLogs;
     private final Validator validator;
+    private final Geocoder geocoder;
 
     public RecipientProfileService(UserRepository users, OrganizationRepository organizations,
-                                   AuditLogRepository auditLogs, Validator validator) {
+                                   AuditLogRepository auditLogs, Validator validator, Geocoder geocoder) {
         this.users = users;
         this.organizations = organizations;
         this.auditLogs = auditLogs;
         this.validator = validator;
+        this.geocoder = geocoder;
     }
 
     @PreAuthorize("hasRole('RECIPIENT')")
@@ -49,8 +55,9 @@ public class RecipientProfileService {
     public RecipientProfileForm get(Long userId) {
         Organization organization = requireOwnOrganization(userId);
         RecipientProfileForm form = new RecipientProfileForm();
-        form.setLatitude(organization.getLatitude());
-        form.setLongitude(organization.getLongitude());
+        form.setAddressLine(organization.getAddressLine());
+        form.setCity(organization.getCity());
+        form.setPostalCode(organization.getPostalCode());
         form.setMaxTravelKm(organization.getMaxTravelKm());
         form.setHasRefrigeration(organization.isHasRefrigeration());
         form.setHasFreezer(organization.isHasFreezer());
@@ -61,11 +68,30 @@ public class RecipientProfileService {
 
     @PreAuthorize("hasRole('RECIPIENT')")
     @Transactional
-    public void update(Long userId, RecipientProfileForm form) {
+    public boolean update(Long userId, RecipientProfileForm form) {
         Organization organization = requireOwnOrganization(userId);
         throwIfInvalid(validate(form));
 
-        organization.setCoordinates(form.getLatitude(), form.getLongitude());
+        String addressLine = form.getAddressLine().trim();
+        String city = form.getCity().trim();
+        String postalCode = blankToNull(form.getPostalCode());
+        boolean addressChanged = !addressLine.equals(organization.getAddressLine())
+                || !city.equals(organization.getCity())
+                || !Objects.equals(postalCode, organization.getPostalCode());
+        organization.setAddressLine(addressLine);
+        organization.setCity(city);
+        organization.setPostalCode(postalCode);
+        // The coordinates are never typed in. They come from the address, and are looked up again only when
+        // the address changed or the last lookup found nothing.
+        if (addressChanged || organization.getLatitude() == null) {
+            Optional<Coordinates> point = geocoder.locate(addressLine, city, postalCode);
+            if (point.isPresent()) {
+                organization.setCoordinates(point.get().latitudeDecimal(), point.get().longitudeDecimal());
+            } else {
+                organization.setCoordinates(null, null);
+            }
+        }
+        boolean located = organization.getLatitude() != null;
         organization.setMatchingProfile(form.getMaxTravelKm(), form.isHasRefrigeration(), form.isHasFreezer(),
                 form.getPreferredCategories());
         String phone = form.getContactPhone() == null ? "" : form.getContactPhone().trim();
@@ -74,12 +100,17 @@ public class RecipientProfileService {
 
         User actor = users.getReferenceById(userId);
         auditLogs.save(new AuditLog(actor, "RECIPIENT_PROFILE_UPDATED", "Organization", organization.getId(),
-                "located=" + (form.getLatitude() != null) + ", refrigeration=" + form.isHasRefrigeration()
+                "located=" + located + ", refrigeration=" + form.isHasRefrigeration()
                         + ", freezer=" + form.isHasFreezer()));
         log.info("User id={} updated the matching profile of organization id={}", userId, organization.getId());
+        return located;
     }
 
-    /** True when the recipient has entered coordinates, so distances can be calculated. */
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
+    }
+
+    /** True when the recipient's address has been located on the map, so distances can be calculated. */
     @PreAuthorize("hasRole('RECIPIENT')")
     @Transactional(readOnly = true)
     public boolean hasLocation(Long userId) {
@@ -103,10 +134,6 @@ public class RecipientProfileService {
         Map<String, String> errors = new LinkedHashMap<>();
         for (ConstraintViolation<RecipientProfileForm> violation : validator.validate(form)) {
             errors.putIfAbsent(violation.getPropertyPath().toString(), violation.getMessage());
-        }
-        if ((form.getLatitude() == null) != (form.getLongitude() == null)) {
-            errors.putIfAbsent(form.getLatitude() == null ? "latitude" : "longitude",
-                    "Enter both latitude and longitude, or leave both empty");
         }
         return errors;
     }

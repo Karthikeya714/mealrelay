@@ -124,7 +124,16 @@ PK = identity primary key. All foreign keys are `NOT NULL` unless noted.
 | `ck_pickup_assignments_picked_up_timestamp` / `..._delivered_timestamp` / `..._closed_timestamp` | status and its timestamp agree |
 | `uq_pickup_assignments_one_open` (partial unique, `status IN ('ASSIGNED','PICKED_UP')`) | one in-progress assignment per reservation; failed ones can be reassigned |
 | FK `reservation_id`; `volunteer_user_id` (nullable) | links |
+| FK `closed_by_user_id` (nullable, added in V6) | who cancelled or failed it |
 | `idx_pickup_assignments_reservation`, `..._volunteer_status` | task lists |
+
+### `handover_tokens` (added in V6)
+| Constraint / index | Purpose |
+| --- | --- |
+| `uq_handover_tokens_hash` (unique), `ck_handover_tokens_hash_length` (64) | only the SHA-256 hash of the token is stored |
+| `uq_handover_tokens_one_live` (partial unique, `used_at IS NULL AND revoked_at IS NULL`) | one usable token per assignment |
+| `ck_handover_tokens_used_or_revoked`, `ck_handover_tokens_used_by` | a token is used or revoked, never both; a used token names who used it |
+| FK `assignment_id`, `created_by_user_id`, `used_by_user_id` | links |
 
 ### `delivery_confirmations`
 | Constraint / index | Purpose |
@@ -157,6 +166,6 @@ yet block `UPDATE`/`DELETE` on this table; that hardening is left to Phase 9.
 
 ## What is intentionally not in this phase
 
-No authentication, no workflow services, no state-transition rules, no QR handover token columns
-(Phase 6), no recipient capacity column (Phase 4). Those arrive with new migrations (`V5`, ...).
+This describes the original schema (`V1` to `V4`). Later phases added `V5` (recipient matching profile, Phase 4) and
+`V6` (handover tokens and `closed_by_user_id`, Phase 6) as new migrations.
 Never edit an applied migration; add a new one.

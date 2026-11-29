@@ -75,11 +75,31 @@ why they are neutral. The lines add up to the score within rounding.
 
 ## Recipient profile
 
-`/recipient/profile` lets a recipient set its latitude and longitude, farthest travel distance, whether
-it has refrigeration and a freezer, preferred food categories and a contact phone. Everything is
-optional; missing information makes the related factors neutral, never negative. The form cannot change
-the organization's name, type or verification status. Pending organizations may fill it in before
-they are verified. Saving is recorded in the audit log (`RECIPIENT_PROFILE_UPDATED`).
+`/recipient/profile` lets a recipient set its address (address, city, optional postal code), farthest travel
+distance, whether it has refrigeration and a freezer, preferred food categories and a contact phone. Only the
+address is required; missing information makes the related factors neutral, never negative. The form cannot
+change the organization's name, type or verification status, and nobody can type coordinates: any posted
+`latitude`/`longitude` is ignored. Pending organizations may fill it in before they are verified. Saving is
+recorded in the audit log (`RECIPIENT_PROFILE_UPDATED`).
+
+## Address lookup
+
+Distances need coordinates, but users only type addresses. When a recipient saves its profile, or a donor saves a
+donation, the address is looked up with a `Geocoder` (`service/geo`). The implementation asks an OpenStreetMap
+Nominatim server, trying the full address first, then postal code and city, then the city alone (a city-only match
+puts the point at the middle of the city, so distances are rough).
+
+- **Only when needed:** the lookup runs when the address changes or the last lookup found nothing, not on every save.
+- **Never blocks saving:** if the address is not found, the server is down or slow (default timeout 4 s), the record
+  is saved without a position and its distance factor is neutral. The recipient sees a warning; saving again retries.
+- **Privacy:** the address is sent to the Nominatim server. It is not written to the application log. Turn lookups off
+  with `MEALRELAY_GEOCODING_ENABLED=false` (addresses are still saved, but no distances are calculated), or point
+  `MEALRELAY_GEOCODING_BASE_URL` at your own Nominatim server.
+- **Usage policy:** the public server allows about one request per second and requires an identifying user agent. The
+  client spaces requests one second apart. Set `MEALRELAY_GEOCODING_USER_AGENT` to include a real contact before
+  going live, and `MEALRELAY_GEOCODING_COUNTRY_CODES` (for example `in`) to narrow results to your country.
+- **Tests** never call the internet: the test profile disables lookups, the HTTP client is tested against a local
+  stand-in server, and service tests use a stub.
 
 ## Privacy
 

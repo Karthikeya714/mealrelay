@@ -2,6 +2,14 @@
 # substitute) so constraints, partial indexes and column types behave exactly like production.
 # Use a dedicated, disposable database; the tests roll back, but Flyway creates the schema in it.
 # Testcontainers is introduced in Phase 5.
+mealrelay:
+  pickups:
+    # Tests build links from the request, whatever a developer put in .env.
+    public-base-url: ""
+  geocoding:
+    # Tests never call the internet. Tests that need a geocoder replace the bean with a stub or a local server.
+    enabled: false
+
 spring:
   datasource:
     url: ${TEST_DB_URL:jdbc:postgresql://localhost:5432/mealrelay_test}

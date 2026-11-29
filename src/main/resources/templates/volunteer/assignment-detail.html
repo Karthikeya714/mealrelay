@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Pickup')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<main class="container py-5">
+    <a class="small" th:href="@{/volunteer/assignments}">&larr; My pickups</a>
+    <th:block th:replace="~{fragments/layout :: flash}"></th:block>
+
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mt-2 mb-3">
+        <h1 class="h3 mb-0" th:text="${pickup.donationTitle}">Title</h1>
+        <span class="fs-6"><th:block th:replace="~{fragments/pickup :: badge(${pickup})}"></th:block></span>
+    </div>
+
+    <!-- shown once, right after the code is made -->
+    <div class="panel mb-4 text-center" th:if="${handoverCode != null}">
+        <h2 class="h5">Show this code to the recipient</h2>
+        <p class="text-body-secondary mb-2">They scan it with their phone and confirm what they received.</p>
+        <img th:src="${handoverCode.qrImage}" alt="Delivery QR code" width="280" height="280">
+        <p class="small mt-2 mb-1">Valid until
+            <strong th:text="${#temporals.format(handoverCode.expiresAt, 'dd MMM yyyy HH:mm')}">date</strong>
+            (<span th:text="${timeZone}">UTC</span>) and works once.</p>
+        <div class="alert alert-warning small text-start" role="alert"
+             th:if="${#strings.contains(handoverCode.link, '//localhost') or #strings.contains(handoverCode.link, '//127.0.0.1')}">
+            This code's link points to <strong>localhost</strong>, which only works on this same computer. A phone
+            cannot open it. For a phone, open MealRelay through this computer's network address instead, or ask
+            whoever runs the site to set the public address. The recipient can also scan it with the
+            <strong>Scan delivery code</strong> page on this computer.
+        </div>
+        <p class="small text-body-secondary mb-0">
+            The code holds only a random link, nothing about you or the food. If the recipient cannot scan it,
+            they can open this link while signed in, or paste it on their <strong>Scan delivery code</strong> page:
+            <br><span class="text-break" th:text="${handoverCode.link}">link</span>
+        </p>
+    </div>
+
+    <div class="alert alert-info" role="status" th:if="${pickup.status.name() == 'ASSIGNED'}">
+        Collect this food before
+        <strong th:text="${#temporals.format(pickup.pickupDeadline, 'dd MMM yyyy HH:mm')}">date</strong>
+        (<span th:text="${timeZone}">UTC</span>), keep it as the handling notes say, then mark it as picked up.
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <dl class="row">
+                <dt class="col-sm-4">Pick up from</dt>
+                <dd class="col-sm-8" th:if="${pickup.pickupAddressLine != null}">
+                    <span th:text="${pickup.pickupAddressLine}">Address</span>,
+                    <span th:text="${pickup.pickupCity}">City</span>
+                    <span th:if="${pickup.pickupPostalCode != null}" th:text="${pickup.pickupPostalCode}"></span>
+                    <div class="small text-body-secondary">
+                        <span th:text="${pickup.donorName}">Donor</span>
+                        <span th:if="${pickup.donorPhone != null}"> &middot; <span th:text="${pickup.donorPhone}">phone</span></span>
+                    </div>
+                </dd>
+                <dd class="col-sm-8 text-body-secondary" th:if="${pickup.pickupAddressLine == null}">
+                    <span th:text="${pickup.pickupCity}">City</span> (the address is shown only while the pickup is open)
+                </dd>
+
+                <dt class="col-sm-4">Deliver to</dt>
+                <dd class="col-sm-8" th:if="${pickup.deliveryAddressLine != null}">
+                    <strong th:text="${pickup.recipientName}">Organization</strong><br>
+                    <span th:text="${pickup.deliveryAddressLine}">Address</span>,
+                    <span th:text="${pickup.deliveryCity}">City</span>
+                    <span th:if="${pickup.deliveryPostalCode != null}" th:text="${pickup.deliveryPostalCode}"></span>
+                    <div class="small text-body-secondary" th:if="${pickup.recipientPhone != null}"
+                         th:text="${pickup.recipientPhone}">phone</div>
+                </dd>
+                <dd class="col-sm-8 text-body-secondary" th:if="${pickup.deliveryAddressLine == null}">
+                    <span th:text="${pickup.recipientName}">Organization</span>,
+                    <span th:text="${pickup.deliveryCity}">City</span>
+                </dd>
+
+                <dt class="col-sm-4">Food</dt>
+                <dd class="col-sm-8">
+                    <span th:text="${pickup.quantity.stripTrailingZeros().toPlainString()}">5</span>
+                    <span th:text="${pickup.unit.label}">kg</span>,
+                    <span th:text="${pickup.foodCategory.label}">Category</span>
+                </dd>
+                <dt class="col-sm-4">Storage</dt>
+                <dd class="col-sm-8" th:text="${pickup.storageRequirement.label}">Storage</dd>
+                <dt class="col-sm-4">Handling notes</dt>
+                <dd class="col-sm-8" th:text="${pickup.handlingNotes}">Notes</dd>
+                <dt class="col-sm-4">Allergens</dt>
+                <dd class="col-sm-8" th:text="${pickup.allergenInfo}">Allergens</dd>
+                <dt class="col-sm-4">Latest safe pickup</dt>
+                <dd class="col-sm-8">
+                    <span th:text="${#temporals.format(pickup.pickupDeadline, 'dd MMM yyyy HH:mm')}">date</span>
+                    (<span th:text="${timeZone}">UTC</span>)
+                </dd>
+            </dl>
+        </div>
+        <div class="col-lg-5">
+            <div class="panel">
+                <h2 class="h6">Progress</h2>
+                <ul class="soon-list" th:replace="~{fragments/pickup :: timeline(${pickup})}"></ul>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex flex-wrap gap-3 mt-3">
+        <form th:if="${pickup.canMarkPickedUp}" th:action="@{/volunteer/assignments/{id}/picked-up(id=${pickup.id})}"
+              method="post" class="m-0" data-once>
+            <button type="submit" class="btn btn-success">I have picked up the food</button>
+        </form>
+        <form th:if="${pickup.canCreateHandoverCode}"
+              th:action="@{/volunteer/assignments/{id}/handover-code(id=${pickup.id})}" method="post" class="m-0">
+            <button type="submit" class="btn btn-success">Make a delivery code</button>
+        </form>
+    </div>
+
+    <div class="row g-3 mt-2">
+        <form th:if="${pickup.canCancel}" th:action="@{/volunteer/assignments/{id}/cancel(id=${pickup.id})}"
+              method="post" class="col-md-6" data-once>
+            <label for="cancelReason" class="form-label small mb-1">Cannot do this pickup? Tell us why (optional)</label>
+            <div class="d-flex gap-2">
+                <input type="text" id="cancelReason" name="reason" class="form-control form-control-sm" maxlength="500">
+                <button type="submit" class="btn btn-outline-secondary btn-sm text-nowrap">Cancel pickup</button>
+            </div>
+            <div class="form-text">It goes back on the board for other volunteers.</div>
+        </form>
+        <form th:if="${pickup.canMarkFailed}" th:action="@{/volunteer/assignments/{id}/fail(id=${pickup.id})}"
+              method="post" class="col-md-6" data-once>
+            <label for="failReason" class="form-label small mb-1">Something went wrong? Describe what happened</label>
+            <div class="d-flex gap-2">
+                <input type="text" id="failReason" name="reason" class="form-control form-control-sm" maxlength="500"
+                       required>
+                <button type="submit" class="btn btn-outline-danger btn-sm text-nowrap">Mark as failed</button>
+            </div>
+            <div class="form-text" th:if="${pickup.status.name() == 'PICKED_UP'}">
+                The food is already collected, so a failure closes the reservation.</div>
+        </form>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script th:src="@{/js/once.js}"></script>
+</body>
+</html>

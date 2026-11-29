@@ -438,3 +438,32 @@ a.stat-card:hover {
   .hero { padding: 3.5rem 0 4rem; }
   .hero-stat { min-width: 100%; }
 }
+
+/* ---------- QR scanner ---------- */
+.scan-frame {
+  position: relative;
+  width: 100%;
+  max-width: 32.5rem;
+  margin-inline: auto;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: var(--mr-radius);
+  background: var(--mr-green-900);
+}
+
+.scan-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* a square guide in the middle of the picture */
+.scan-frame::after {
+  content: "";
+  position: absolute;
+  inset: 18% 28%;
+  border: .2rem solid rgba(255, 255, 255, .85);
+  border-radius: .75rem;
+  pointer-events: none;
+}

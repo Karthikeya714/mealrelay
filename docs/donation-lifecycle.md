@@ -20,14 +20,14 @@ controllers or templates, and are covered by automated tests.
 | DRAFT | AVAILABLE (publish), CANCELLED | Phase 3 |
 | AVAILABLE | RESERVED, CANCELLED, EXPIRED, REJECTED | cancel: Phase 3; others later |
 | RESERVED | AVAILABLE (reservation released, or EXPIRED if the deadline passed), PICKED_UP, EXPIRED | release: Phase 5; others Phases 6, 7 |
-| PICKED_UP | COMPLETED | Phase 6 |
+| PICKED_UP | COMPLETED (delivery confirmed), EXPIRED (collected but could not be delivered) | Phase 6 |
 | COMPLETED, EXPIRED, CANCELLED, REJECTED | nothing (final) | - |
 
 Deliberate choices:
 
 - A **reserved donation cannot be cancelled directly.** The donor (or an admin) releases the reservation first, with a reason (Phase 5, see [reservations.md](reservations.md)), so a recipient is never left holding a reservation on a cancelled listing.
 - **Publishing means DRAFT only.** The table also allows RESERVED to AVAILABLE (releasing a reservation), so the publish operation checks for DRAFT explicitly. A test covers this.
-- **Handed-over donations** (PICKED_UP, COMPLETED) can never expire or be cancelled.
+- **Collected food** (PICKED_UP) can never be cancelled or put back on the shelf. It ends as COMPLETED when the receiving organization confirms the delivery, or as EXPIRED when the delivery failed (see [pickups.md](pickups.md)). COMPLETED donations are final.
 
 ## Who may do what
 
@@ -56,7 +56,7 @@ at once are caught by the optimistic-lock version.
 | Prepared at | required, not in the future (5 minutes of clock difference tolerated) |
 | Pickup deadline | required, in the future, after the preparation time |
 | Address and city | required |
-| Latitude / longitude | both or neither; within -90..90 and -180..180 |
+| Map position | not typed in: worked out from the pickup address when it is saved (see `docs/matching.md`); may be empty if the address is not found |
 | Text lengths | description 1000, handling notes 1000, allergens 500, postal code 20 |
 
 **Publishing additionally requires** handling notes and allergen information (write "None" if there

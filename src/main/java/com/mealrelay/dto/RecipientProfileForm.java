@@ -1,14 +1,11 @@
 package com.mealrelay.dto;
 
 import com.mealrelay.entity.FoodCategory;
-import jakarta.validation.constraints.DecimalMax;
-import jakarta.validation.constraints.DecimalMin;
-import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
-import java.math.BigDecimal;
 import java.util.EnumSet;
 import java.util.Set;
 
@@ -18,15 +15,16 @@ import java.util.Set;
  */
 public class RecipientProfileForm {
 
-    @DecimalMin(value = "-90", message = "Latitude must be between -90 and 90")
-    @DecimalMax(value = "90", message = "Latitude must be between -90 and 90")
-    @Digits(integer = 3, fraction = 6, message = "Latitude can have at most 6 decimal places")
-    private BigDecimal latitude;
+    @NotBlank(message = "Please enter your address")
+    @Size(max = 200, message = "Address must be at most 200 characters")
+    private String addressLine;
 
-    @DecimalMin(value = "-180", message = "Longitude must be between -180 and 180")
-    @DecimalMax(value = "180", message = "Longitude must be between -180 and 180")
-    @Digits(integer = 3, fraction = 6, message = "Longitude can have at most 6 decimal places")
-    private BigDecimal longitude;
+    @NotBlank(message = "Please enter your city")
+    @Size(max = 100, message = "City must be at most 100 characters")
+    private String city;
+
+    @Size(max = 20, message = "Postal code must be at most 20 characters")
+    private String postalCode;
 
     @Min(value = 1, message = "Travel limit must be between 1 and 500 km")
     @Max(value = 500, message = "Travel limit must be between 1 and 500 km")
@@ -42,20 +40,28 @@ public class RecipientProfileForm {
     @Pattern(regexp = "[0-9+()\\-\\s]*", message = "Phone number can contain only digits, spaces, + - and brackets")
     private String contactPhone;
 
-    public BigDecimal getLatitude() {
-        return latitude;
+    public String getAddressLine() {
+        return addressLine;
     }
 
-    public void setLatitude(BigDecimal latitude) {
-        this.latitude = latitude;
+    public void setAddressLine(String addressLine) {
+        this.addressLine = addressLine;
     }
 
-    public BigDecimal getLongitude() {
-        return longitude;
+    public String getCity() {
+        return city;
     }
 
-    public void setLongitude(BigDecimal longitude) {
-        this.longitude = longitude;
+    public void setCity(String city) {
+        this.city = city;
+    }
+
+    public String getPostalCode() {
+        return postalCode;
+    }
+
+    public void setPostalCode(String postalCode) {
+        this.postalCode = postalCode;
     }
 
     public Integer getMaxTravelKm() {

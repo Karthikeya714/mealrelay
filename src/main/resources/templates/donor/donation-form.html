@@ -119,19 +119,9 @@
                         <div class="invalid-feedback" th:errors="*{pickupPostalCode}"></div>
                     </div>
                 </div>
-                <div class="row">
-                    <div class="col-md-6 mb-3">
-                        <label for="pickupLatitude" class="form-label">Latitude (optional)</label>
-                        <input type="text" inputmode="decimal" class="form-control" id="pickupLatitude"
-                               th:field="*{pickupLatitude}" th:errorclass="is-invalid">
-                        <div class="invalid-feedback" th:errors="*{pickupLatitude}"></div>
-                    </div>
-                    <div class="col-md-6 mb-3">
-                        <label for="pickupLongitude" class="form-label">Longitude (optional)</label>
-                        <input type="text" inputmode="decimal" class="form-control" id="pickupLongitude"
-                               th:field="*{pickupLongitude}" th:errorclass="is-invalid">
-                        <div class="invalid-feedback" th:errors="*{pickupLongitude}"></div>
-                    </div>
+                <div class="form-text mb-3">
+                    The map position is worked out from this address so nearby recipients can find your donation.
+                    The full address is shown only to the organization that reserves it.
                 </div>
 
                 <div class="d-flex gap-2">

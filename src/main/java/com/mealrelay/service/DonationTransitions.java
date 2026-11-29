@@ -14,12 +14,12 @@ import java.util.Set;
  * DRAFT      -> AVAILABLE, CANCELLED
  * AVAILABLE  -> RESERVED, CANCELLED, EXPIRED, REJECTED
  * RESERVED   -> AVAILABLE (reservation released), PICKED_UP, EXPIRED
- * PICKED_UP  -> COMPLETED
+ * PICKED_UP  -> COMPLETED (delivery confirmed), EXPIRED (collected but could not be delivered)
  * COMPLETED, EXPIRED, CANCELLED, REJECTED -> (final)
  * </pre>
  *
- * Phase 3 only performs publish (DRAFT to AVAILABLE) and cancel. The other moves are listed so the
- * table is complete; the phases that perform them (reservation, pickup, expiry) reuse this class.
+ * Donors publish and cancel (Phase 3), reservations move AVAILABLE to RESERVED and back (Phase 5), and the pickup
+ * workflow moves RESERVED to PICKED_UP to COMPLETED (Phase 6). Scheduled expiry (Phase 7) reuses this class.
  * A reserved donation cannot be cancelled directly: the reservation must be released first.
  */
 public final class DonationTransitions {
@@ -32,7 +32,8 @@ public final class DonationTransitions {
                 DonationStatus.EXPIRED, DonationStatus.REJECTED));
         ALLOWED.put(DonationStatus.RESERVED, EnumSet.of(DonationStatus.AVAILABLE, DonationStatus.PICKED_UP,
                 DonationStatus.EXPIRED));
-        ALLOWED.put(DonationStatus.PICKED_UP, EnumSet.of(DonationStatus.COMPLETED));
+        // EXPIRED here means the food was collected but could not be delivered (a failed delivery).
+        ALLOWED.put(DonationStatus.PICKED_UP, EnumSet.of(DonationStatus.COMPLETED, DonationStatus.EXPIRED));
         for (DonationStatus finalState : new DonationStatus[]{DonationStatus.COMPLETED, DonationStatus.EXPIRED,
                 DonationStatus.CANCELLED, DonationStatus.REJECTED}) {
             ALLOWED.put(finalState, EnumSet.noneOf(DonationStatus.class));

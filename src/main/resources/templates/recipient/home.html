@@ -41,7 +41,7 @@
     <th:block th:if="${verificationStatus != null and verificationStatus.name() == 'VERIFIED'}">
         <div class="status-banner wait mb-4" role="status" th:unless="${hasLocation}">
             <span class="status-icon" aria-hidden="true">&#128205;</span>
-            <div>Distances are not calculated yet. <a th:href="@{/recipient/profile}">Add your location</a>
+            <div>Distances are not calculated yet. <a th:href="@{/recipient/profile}">Check your address</a>
                 so nearby donations rank higher.</div>
         </div>
 

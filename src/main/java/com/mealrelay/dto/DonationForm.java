@@ -3,7 +3,6 @@ package com.mealrelay.dto;
 import com.mealrelay.entity.FoodCategory;
 import com.mealrelay.entity.QuantityUnit;
 import com.mealrelay.entity.StorageRequirement;
-import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
@@ -61,15 +60,6 @@ public class DonationForm {
     @Size(max = 20, message = "Postal code must be at most 20 characters")
     private String pickupPostalCode;
 
-    @DecimalMin(value = "-90", message = "Latitude must be between -90 and 90")
-    @DecimalMax(value = "90", message = "Latitude must be between -90 and 90")
-    @Digits(integer = 3, fraction = 6, message = "Latitude can have at most 6 decimal places")
-    private BigDecimal pickupLatitude;
-
-    @DecimalMin(value = "-180", message = "Longitude must be between -180 and 180")
-    @DecimalMax(value = "180", message = "Longitude must be between -180 and 180")
-    @Digits(integer = 3, fraction = 6, message = "Longitude can have at most 6 decimal places")
-    private BigDecimal pickupLongitude;
 
     @NotNull(message = "Please enter the latest safe pickup time")
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
@@ -171,21 +161,6 @@ public class DonationForm {
         this.pickupPostalCode = pickupPostalCode;
     }
 
-    public BigDecimal getPickupLatitude() {
-        return pickupLatitude;
-    }
-
-    public void setPickupLatitude(BigDecimal pickupLatitude) {
-        this.pickupLatitude = pickupLatitude;
-    }
-
-    public BigDecimal getPickupLongitude() {
-        return pickupLongitude;
-    }
-
-    public void setPickupLongitude(BigDecimal pickupLongitude) {
-        this.pickupLongitude = pickupLongitude;
-    }
 
     public LocalDateTime getPickupDeadline() {
         return pickupDeadline;

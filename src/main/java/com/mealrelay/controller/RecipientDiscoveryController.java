@@ -66,7 +66,7 @@ public class RecipientDiscoveryController {
     /** Only these fields may be bound, so an organization's verification status or id cannot be posted. */
     @InitBinder("form")
     void restrictBinding(WebDataBinder binder) {
-        binder.setAllowedFields("latitude", "longitude", "maxTravelKm", "hasRefrigeration", "hasFreezer",
+        binder.setAllowedFields("addressLine", "city", "postalCode", "maxTravelKm", "hasRefrigeration", "hasFreezer",
                 "preferredCategories", "contactPhone");
     }
 
@@ -150,8 +150,12 @@ public class RecipientDiscoveryController {
                               RedirectAttributes redirect, Model model) {
         if (!bindingResult.hasErrors()) {
             try {
-                profileService.update(user.getId(), form);
+                boolean located = profileService.update(user.getId(), form);
                 redirect.addFlashAttribute("success", "Profile saved. Your matches now use these details.");
+                if (!located) {
+                    redirect.addFlashAttribute("warning", "We could not find that address on the map, so distances "
+                            + "are not calculated yet. Check the address and city, and save again.");
+                }
                 return "redirect:/recipient/profile";
             } catch (ProfileValidationException e) {
                 for (Map.Entry<String, String> error : e.getErrors().entrySet()) {

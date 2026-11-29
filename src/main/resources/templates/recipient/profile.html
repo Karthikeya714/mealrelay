@@ -7,7 +7,7 @@
     <h1 class="h3 mb-1">Matching profile</h1>
     <p class="text-body-secondary">
         Tell MealRelay where you are and what you can store, so the donations you see are ones you can
-        actually collect and keep safe. Everything here is optional.
+        actually collect and keep safe. Only your address is required.
     </p>
 
     <th:block th:replace="~{fragments/layout :: flash}"></th:block>
@@ -17,22 +17,31 @@
     </div>
 
     <form th:action="@{/recipient/profile}" th:object="${form}" method="post" novalidate>
-        <h2 class="h6 mt-3">Location</h2>
+        <h2 class="h6 mt-3">Your address</h2>
+        <div class="mb-3">
+            <label for="addressLine" class="form-label">Address</label>
+            <input type="text" class="form-control" id="addressLine" th:field="*{addressLine}" maxlength="200"
+                   th:errorclass="is-invalid" autocomplete="street-address">
+            <div class="invalid-feedback" th:errors="*{addressLine}">Error</div>
+        </div>
         <div class="row g-3">
             <div class="col-sm-6">
-                <label for="latitude" class="form-label">Latitude</label>
-                <input type="number" step="any" class="form-control" id="latitude" th:field="*{latitude}"
-                       th:errorclass="is-invalid">
-                <div class="invalid-feedback" th:errors="*{latitude}">Error</div>
+                <label for="city" class="form-label">City</label>
+                <input type="text" class="form-control" id="city" th:field="*{city}" maxlength="100"
+                       th:errorclass="is-invalid" autocomplete="address-level2">
+                <div class="invalid-feedback" th:errors="*{city}">Error</div>
             </div>
             <div class="col-sm-6">
-                <label for="longitude" class="form-label">Longitude</label>
-                <input type="number" step="any" class="form-control" id="longitude" th:field="*{longitude}"
-                       th:errorclass="is-invalid">
-                <div class="invalid-feedback" th:errors="*{longitude}">Error</div>
+                <label for="postalCode" class="form-label">Postal code (optional)</label>
+                <input type="text" class="form-control" id="postalCode" th:field="*{postalCode}" maxlength="20"
+                       th:errorclass="is-invalid" autocomplete="postal-code">
+                <div class="invalid-feedback" th:errors="*{postalCode}">Error</div>
             </div>
         </div>
-        <div class="form-text">Decimal degrees, for example 18.5204 and 73.8567. Used only to estimate distances.</div>
+        <div class="form-text">
+            Your map position is worked out from this address to estimate distances to donations.
+            The more complete the address, the more accurate the distance.
+        </div>
 
         <div class="mt-3">
             <label for="maxTravelKm" class="form-label">Farthest you will travel (km)</label>

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Scan delivery code')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<main class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-7">
+            <h1 class="h3 mb-1">Scan delivery code</h1>
+            <p class="text-body-secondary">
+                When the volunteer arrives, point this device's camera at the QR code on their screen.
+                You will then see what is being handed over and confirm what you received.
+            </p>
+            <th:block th:replace="~{fragments/layout :: flash}"></th:block>
+
+            <div class="panel mb-4" id="scanner" data-scanner>
+                <div class="scan-frame mb-3">
+                    <video id="scanVideo" class="scan-video" playsinline muted></video>
+                    <canvas id="scanCanvas" class="d-none"></canvas>
+                </div>
+                <p class="mb-2" id="scanStatus" role="status" aria-live="polite">
+                    The camera has not started yet.
+                </p>
+                <button type="button" class="btn btn-success" id="scanStart">Start the camera</button>
+                <button type="button" class="btn btn-outline-secondary d-none" id="scanStop">Stop the camera</button>
+                <noscript><p class="text-danger mt-2 mb-0">The camera scanner needs JavaScript. Paste the link below instead.</p></noscript>
+            </div>
+
+            <div class="panel">
+                <h2 class="h6">Camera not working? Paste the link instead</h2>
+                <p class="small text-body-secondary mb-2">
+                    The volunteer's screen shows a link under the QR code. Type or paste it here.
+                </p>
+                <form th:action="@{/recipient/scan}" method="post" id="scanForm" class="d-flex gap-2" data-once>
+                    <label for="code" class="visually-hidden">Delivery code or link</label>
+                    <input type="text" id="code" name="code" class="form-control" autocomplete="off"
+                           placeholder="Paste the link or code" maxlength="500" required>
+                    <button type="submit" class="btn btn-outline-success text-nowrap">Open</button>
+                </form>
+            </div>
+
+            <p class="small text-body-secondary mt-3">
+                The camera works in this page on this computer (<code>localhost</code>) and on secure (https) sites.
+                Browsers block it on plain http addresses on other devices; on a phone you can also scan the QR code
+                with the phone's own camera app.
+            </p>
+        </div>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script th:src="@{/js/vendor/jsQR.js}"></script>
+<script th:src="@{/js/scan.js}"></script>
+<script th:src="@{/js/once.js}"></script>
+</body>
+</html>

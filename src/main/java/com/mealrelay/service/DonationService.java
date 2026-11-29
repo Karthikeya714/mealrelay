@@ -16,6 +16,8 @@ import com.mealrelay.repository.AuditLogRepository;
 import com.mealrelay.repository.DonationSpecifications;
 import com.mealrelay.repository.FoodDonationRepository;
 import com.mealrelay.repository.UserRepository;
+import com.mealrelay.service.geo.Geocoder;
+import com.mealrelay.service.matching.Coordinates;
 import jakarta.validation.Validator;
 import java.time.Clock;
 import java.time.Duration;
@@ -26,6 +28,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
@@ -64,9 +67,11 @@ public class DonationService {
     private final Validator validator;
     private final Clock clock;
     private final ZoneId zone;
+    private final Geocoder geocoder;
 
     public DonationService(FoodDonationRepository donations, UserRepository users, AuditLogRepository auditLogs,
-                           Validator validator, Clock clock, AppProperties properties) {
+                           Validator validator, Clock clock, AppProperties properties, Geocoder geocoder) {
+        this.geocoder = geocoder;
         this.donations = donations;
         this.users = users;
         this.auditLogs = auditLogs;
@@ -93,6 +98,7 @@ public class DonationService {
                 form.getPickupAddressLine().trim(), form.getPickupCity().trim(), toInstant(form.getPickupDeadline()));
         donation.setDonorOrganization(actor.getOrganization());
         applyDetails(donation, form);
+        locate(donation, true);
         donations.saveAndFlush(donation);
 
         audit(actor, "DONATION_CREATED", donation, "status=DRAFT");
@@ -116,10 +122,12 @@ public class DonationService {
         donation.setUnit(form.getUnit());
         donation.setPreparedAt(toInstant(form.getPreparedAt()));
         donation.setStorageRequirement(form.getStorageRequirement());
+        String oldAddress = addressKey(donation);
         donation.setPickupAddressLine(form.getPickupAddressLine().trim());
         donation.setPickupCity(form.getPickupCity().trim());
         donation.setPickupDeadline(toInstant(form.getPickupDeadline()));
         applyDetails(donation, form);
+        locate(donation, !oldAddress.equals(addressKey(donation)));
         donations.saveAndFlush(donation);
 
         audit(actor, "DONATION_UPDATED", donation, "status=" + donation.getStatus());
@@ -271,10 +279,6 @@ public class DonationService {
                 errors.putIfAbsent("pickupDeadline", "Pickup deadline must be after the preparation time");
             }
         }
-        if ((form.getPickupLatitude() == null) != (form.getPickupLongitude() == null)) {
-            String field = form.getPickupLatitude() == null ? "pickupLatitude" : "pickupLongitude";
-            errors.putIfAbsent(field, "Enter both latitude and longitude, or leave both empty");
-        }
         return errors;
     }
 
@@ -306,7 +310,28 @@ public class DonationService {
         donation.setHandlingNotes(blankToNull(form.getHandlingNotes()));
         donation.setAllergenInfo(blankToNull(form.getAllergenInfo()));
         donation.setPickupPostalCode(blankToNull(form.getPickupPostalCode()));
-        donation.setPickupCoordinates(form.getPickupLatitude(), form.getPickupLongitude());
+    }
+
+    private static String addressKey(FoodDonation d) {
+        return d.getPickupAddressLine() + "|" + d.getPickupCity() + "|" + d.getPickupPostalCode();
+    }
+
+    /**
+     * Works out the map position of the pickup address. The coordinates are never typed in. They are looked up
+     * again only when the address changed or the last lookup found nothing; if no position is found the donation
+     * is still saved, it just has no distance.
+     */
+    private void locate(FoodDonation donation, boolean addressChanged) {
+        if (!addressChanged && donation.getPickupLatitude() != null) {
+            return;
+        }
+        Optional<Coordinates> point = geocoder.locate(donation.getPickupAddressLine(), donation.getPickupCity(),
+                donation.getPickupPostalCode());
+        if (point.isPresent()) {
+            donation.setPickupCoordinates(point.get().latitudeDecimal(), point.get().longitudeDecimal());
+        } else {
+            donation.setPickupCoordinates(null, null);
+        }
     }
 
     private DonationForm toForm(FoodDonation d) {
@@ -323,8 +348,6 @@ public class DonationService {
         form.setPickupAddressLine(d.getPickupAddressLine());
         form.setPickupCity(d.getPickupCity());
         form.setPickupPostalCode(d.getPickupPostalCode());
-        form.setPickupLatitude(d.getPickupLatitude());
-        form.setPickupLongitude(d.getPickupLongitude());
         form.setPickupDeadline(toLocal(d.getPickupDeadline()));
         return form;
     }

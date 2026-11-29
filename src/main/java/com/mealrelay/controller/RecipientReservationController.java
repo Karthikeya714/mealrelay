@@ -4,6 +4,7 @@ import com.mealrelay.config.AppProperties;
 import com.mealrelay.dto.ReservationView;
 import com.mealrelay.exception.ReservationConflictException;
 import com.mealrelay.security.MealRelayUserDetails;
+import com.mealrelay.service.PickupService;
 import com.mealrelay.service.ReservationService;
 import java.time.ZoneId;
 import org.springframework.data.domain.Page;
@@ -27,10 +28,13 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class RecipientReservationController {
 
     private final ReservationService reservationService;
+    private final PickupService pickupService;
     private final ZoneId timeZone;
 
-    public RecipientReservationController(ReservationService reservationService, AppProperties properties) {
+    public RecipientReservationController(ReservationService reservationService, PickupService pickupService,
+                                          AppProperties properties) {
         this.reservationService = reservationService;
+        this.pickupService = pickupService;
         this.timeZone = properties.timeZone();
     }
 
@@ -66,6 +70,7 @@ public class RecipientReservationController {
     @GetMapping("/reservations/{id}")
     public String detail(@AuthenticationPrincipal MealRelayUserDetails user, @PathVariable Long id, Model model) {
         model.addAttribute("reservation", reservationService.get(user.getId(), id));
+        model.addAttribute("pickups", pickupService.forReservation(user.getId(), id));
         return "recipient/reservation-detail";
     }
 

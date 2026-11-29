@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('My pickups')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<main class="container py-5">
+    <h1 class="h3 mb-3">My pickups</h1>
+    <th:block th:replace="~{fragments/layout :: flash}"></th:block>
+
+    <div class="panel" th:if="${#lists.isEmpty(pickups)}">
+        <div class="empty-state">
+            <span class="empty-icon" aria-hidden="true">&#128666;</span>
+            <p>You have not accepted any pickups yet.</p>
+            <a class="btn btn-success" th:href="@{/volunteer/tasks}">See the pickup board</a>
+        </div>
+    </div>
+
+    <div class="table-responsive" th:unless="${#lists.isEmpty(pickups)}">
+        <table class="table align-middle">
+            <thead>
+            <tr>
+                <th scope="col">Food</th>
+                <th scope="col">Route</th>
+                <th scope="col">Status</th>
+                <th scope="col"><span class="visually-hidden">Open</span></th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="p : ${pickups}">
+                <td>
+                    <strong th:text="${p.donationTitle}">Title</strong>
+                    <div class="small text-body-secondary">
+                        <span th:text="${p.quantity.stripTrailingZeros().toPlainString()}">5</span>
+                        <span th:text="${p.unit.label}">kg</span>
+                    </div>
+                </td>
+                <td>
+                    <span th:text="${p.pickupCity}">City</span> &rarr;
+                    <span th:text="${p.recipientName}">Organization</span>
+                </td>
+                <td><th:block th:replace="~{fragments/pickup :: badge(${p})}"></th:block></td>
+                <td><a class="btn btn-outline-success btn-sm"
+                       th:href="@{/volunteer/assignments/{id}(id=${p.id})}">Open</a></td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

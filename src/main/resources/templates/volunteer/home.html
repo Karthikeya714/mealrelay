@@ -8,35 +8,56 @@
     <div class="container">
         <span class="role-pill">&#128666; Volunteer</span>
         <h1 class="h2">Welcome, <span sec:authentication="principal.displayName">Volunteer</span></h1>
-        <p class="dash-sub">You are signed in as a volunteer.</p>
+        <p class="dash-sub">You are signed in as a volunteer. Pick up surplus food and bring it to those who need it.</p>
     </div>
 </header>
 
 <main class="container dash-body">
-    <div class="row g-4">
-        <div class="col-lg-7">
-            <div class="panel h-100">
-                <div class="empty-state">
-                    <span class="empty-icon" aria-hidden="true">&#128230;</span>
-                    <h2 class="h5">Pickup tasks arrive in a later phase</h2>
-                    <p class="mb-0">Soon you will see reserved donations that need collecting and can accept a pickup.</p>
-                </div>
-            </div>
+    <th:block th:replace="~{fragments/layout :: flash}"></th:block>
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <a class="stat-card stat-accent" th:href="@{/volunteer/assignments}">
+                <div class="stat-icon" aria-hidden="true">&#128230;</div>
+                <div class="stat-value" th:text="${activeCount}">0</div>
+                <div class="stat-label">Active pickups</div>
+            </a>
         </div>
-        <div class="col-lg-5">
-            <div class="panel h-100">
-                <h2 class="h5">How volunteering will work</h2>
-                <ul class="soon-list">
-                    <li><span aria-hidden="true">&#128269;</span><span>Browse pickups waiting for a volunteer</span></li>
-                    <li><span aria-hidden="true">&#9989;</span><span>Accept one that fits your route</span></li>
-                    <li><span aria-hidden="true">&#128205;</span><span>Collect from the donor, deliver to the recipient</span></li>
-                    <li><span aria-hidden="true">&#129309;</span><span>Confirm the handover</span></li>
-                </ul>
-            </div>
+        <div class="col-md-4">
+            <a class="card action-card text-decoration-none" th:href="@{/volunteer/tasks}">
+                <span class="action-icon" aria-hidden="true">&#128269;</span>
+                <span>
+                    <span class="action-title d-block">Pickup board</span>
+                    <span class="action-text">Food waiting for a volunteer.</span>
+                </span>
+            </a>
         </div>
+        <div class="col-md-4">
+            <a class="card action-card text-decoration-none" th:href="@{/volunteer/assignments}">
+                <span class="action-icon" aria-hidden="true">&#128666;</span>
+                <span>
+                    <span class="action-title d-block">My pickups</span>
+                    <span class="action-text">Open pickups and your history.</span>
+                </span>
+            </a>
+        </div>
+    </div>
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <h2 class="h4 mb-0">&#9200; Most urgent pickups</h2>
+        <a class="btn btn-outline-success btn-sm" th:href="@{/volunteer/tasks}">See all</a>
+    </div>
+    <div class="panel" th:if="${tasks.empty}">
+        <div class="empty-state">
+            <span class="empty-icon" aria-hidden="true">&#127806;</span>
+            <p class="mb-0">No pickups are waiting right now. New ones appear as soon as an organization reserves food.</p>
+        </div>
+    </div>
+    <div th:each="t : ${tasks.content}">
+        <div th:replace="~{fragments/pickup :: taskCard(${t})}"></div>
     </div>
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 <th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script th:src="@{/js/once.js}"></script>
 </body>
 </html>

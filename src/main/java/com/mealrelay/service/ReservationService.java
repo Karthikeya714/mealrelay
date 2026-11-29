@@ -9,6 +9,7 @@ import com.mealrelay.entity.DonationReservation;
 import com.mealrelay.entity.DonationStatus;
 import com.mealrelay.entity.FoodDonation;
 import com.mealrelay.entity.Organization;
+import com.mealrelay.entity.PickupAssignment;
 import com.mealrelay.entity.ReservationStatus;
 import com.mealrelay.entity.Role;
 import com.mealrelay.entity.User;
@@ -225,9 +226,12 @@ public class ReservationService {
             throw new ReservationConflictException(Reason.ALREADY_CLOSED, "This reservation is already closed.");
         }
         String cleanReason = cleanReason(actor, reason);
-        if (assignments.existsByReservationIdAndStatusIn(reservationId, OPEN_ASSIGNMENTS)) {
+        // locked after the reservation (the order PickupService uses too). A pickup that has not collected the food
+        // yet is cancelled together with the reservation; once the food is on the road the reservation stays.
+        List<PickupAssignment> openPickups = assignments.lockOpenByReservationId(reservationId, OPEN_ASSIGNMENTS);
+        if (openPickups.stream().anyMatch(p -> p.getStatus() == AssignmentStatus.PICKED_UP)) {
             throw new ReservationConflictException(Reason.PICKUP_ARRANGED,
-                    "A volunteer pickup is already arranged for this reservation, so it cannot be released here.");
+                    "The food has already been picked up, so this reservation cannot be released.");
         }
         FoodDonation donation = reservation.getDonation();
         if (donation.getStatus() != DonationStatus.RESERVED) {
@@ -240,6 +244,11 @@ public class ReservationService {
         Long donationId = donation.getId();
 
         reservation.close(ReservationStatus.CANCELLED, actor, now, cleanReason);
+        for (PickupAssignment pickup : openPickups) {
+            pickup.recordClosed(AssignmentStatus.CANCELLED, now, "The reservation was released", actor);
+            auditLogs.save(new AuditLog(actor, "PICKUP_CANCELLED", "PickupAssignment", pickup.getId(),
+                    "reservation " + reservationId + " released by " + actor.getRole()));
+        }
         // flushes the closed reservation, then moves the donation only if it is still RESERVED
         if (donations.releaseIfReserved(donationId, target, now) != 1) {
             throw new ReservationConflictException(Reason.NOT_RESERVED, "This donation is not reserved any more.");

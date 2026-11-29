@@ -74,7 +74,8 @@ and its failure ("0 rows") is exactly the information needed for the message.
 
 - The reservation becomes `CANCELLED`, recording who closed it, when and why. It is never deleted.
 - The donation goes back to `AVAILABLE`, or to `EXPIRED` if its pickup deadline has already passed (it is not republished after its deadline).
-- Refused when the donation is no longer `RESERVED` (for example already picked up), when an open volunteer pickup (`ASSIGNED` or `PICKED_UP`) exists (Phase 6 will cancel assignments as part of its own flow), or when the reservation is already closed.
+- Refused when the donation is no longer `RESERVED` (for example already picked up), when the food has already been collected (an open pickup in `PICKED_UP`), or when the reservation is already closed.
+- A pickup that has **not** collected the food yet (`ASSIGNED`) is cancelled together with the reservation ("The reservation was released") and audited as `PICKUP_CANCELLED`; see [pickups.md](pickups.md).
 - The same person repeating a release gets the same successful answer; a different person gets "already closed".
 - Reason: at most 500 characters. Recipients may leave it empty (recorded as "Released by the recipient"); donors and admins must give one.
 - The donor cannot cancel a reserved donation directly: they release the reservation first (with a reason), then cancel.
@@ -93,5 +94,5 @@ and its failure ("0 rows") is exactly the information needed for the message.
 ## Known limits
 
 - Reserved donations whose deadline passes stay RESERVED until scheduled expiry exists (Phase 7). A reservation can still be released then; the donation becomes EXPIRED.
-- Fulfilling a reservation (`FULFILLED`) is done by the delivery workflow in Phase 6.
+- A reservation becomes `FULFILLED` when the delivery is confirmed (Phase 6, see [pickups.md](pickups.md)).
 - Concurrency tests run against the disposable PostgreSQL used by all tests, with real threads and real commits. Testcontainers was not used because no container engine is available on the development machine.

@@ -1,8 +1,12 @@
 package com.mealrelay.repository;
 
+import com.mealrelay.entity.AssignmentStatus;
 import com.mealrelay.entity.DonationReservation;
+import com.mealrelay.entity.DonationStatus;
 import com.mealrelay.entity.ReservationStatus;
 import jakarta.persistence.LockModeType;
+import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
@@ -26,4 +30,23 @@ public interface DonationReservationRepository extends JpaRepository<DonationRes
     long countByRecipientOrganizationIdAndStatus(Long organizationId, ReservationStatus status);
 
     Page<DonationReservation> findByRecipientOrganizationId(Long organizationId, Pageable pageable);
+
+    /**
+     * Pickup tasks waiting for a volunteer: an ACTIVE reservation whose food is still reserved and not past its
+     * deadline, and that has no open (assigned or picked up) pickup. Most urgent first.
+     */
+    @Query(value = """
+            select r from DonationReservation r join r.donation d
+             where r.status = :active and d.status = :reserved and d.pickupDeadline > :now
+               and not exists (select 1 from PickupAssignment a where a.reservation = r and a.status in :open)
+             order by d.pickupDeadline asc, r.id asc""",
+            countQuery = """
+            select count(r) from DonationReservation r join r.donation d
+             where r.status = :active and d.status = :reserved and d.pickupDeadline > :now
+               and not exists (select 1 from PickupAssignment a where a.reservation = r and a.status in :open)""")
+    Page<DonationReservation> findOpenPickupTasks(@Param("now") Instant now,
+                                                  @Param("active") ReservationStatus active,
+                                                  @Param("reserved") DonationStatus reserved,
+                                                  @Param("open") Collection<AssignmentStatus> open,
+                                                  Pageable pageable);
 }

@@ -412,16 +412,39 @@ class ReservationServiceTests extends IntegrationTestBase {
     }
 
     @Test
-    void anArrangedPickupBlocksReleaseHere() {
+    void releasingCancelsAPickupThatHasNotCollectedTheFoodYet() {
         User recipient = saveRecipient(VerificationStatus.VERIFIED);
         FoodDonation donation = available("Stew");
         ReservationView made = service.reserve(recipient.getId(), donation.getId());
-        assignments.saveAndFlush(new PickupAssignment(reservation(made.id()), TransportMode.VOLUNTEER, saveUser(Role.VOLUNTEER)));
+        PickupAssignment pickup = assignments.saveAndFlush(
+                new PickupAssignment(reservation(made.id()), TransportMode.VOLUNTEER, saveUser(Role.VOLUNTEER)));
+
+        service.cancel(recipient.getId(), made.id(), null);
+
+        PickupAssignment closed = assignments.findById(pickup.getId()).orElseThrow();
+        assertThat(closed.getStatus()).isEqualTo(AssignmentStatus.CANCELLED);
+        assertThat(closed.getClosedReason()).isEqualTo("The reservation was released");
+        assertThat(closed.getClosedBy().getId()).isEqualTo(recipient.getId());
+        assertThat(closed.getClosedAt()).isNotNull();
+        assertThat(statusOf(donation.getId())).isEqualTo(DonationStatus.AVAILABLE);
+        assertThat(auditLogs.findAll()).filteredOn(log -> log.getAction().equals("PICKUP_CANCELLED"))
+                .extracting(AuditLog::getEntityId).contains(pickup.getId());
+    }
+
+    @Test
+    void aPickupThatHasCollectedTheFoodBlocksRelease() {
+        User recipient = saveRecipient(VerificationStatus.VERIFIED);
+        FoodDonation donation = available("Stew");
+        ReservationView made = service.reserve(recipient.getId(), donation.getId());
+        PickupAssignment pickup = new PickupAssignment(reservation(made.id()), TransportMode.VOLUNTEER, saveUser(Role.VOLUNTEER));
+        pickup.recordPickedUp(Instant.now());
+        assignments.saveAndFlush(pickup);
 
         assertThat(conflictOf(() -> service.cancel(recipient.getId(), made.id(), null)).getReason())
                 .isEqualTo(Reason.PICKUP_ARRANGED);
         assertThat(statusOf(donation.getId())).isEqualTo(DonationStatus.RESERVED);
         assertThat(reservation(made.id()).getStatus()).isEqualTo(ReservationStatus.ACTIVE);
+        assertThat(assignments.findById(pickup.getId()).orElseThrow().getStatus()).isEqualTo(AssignmentStatus.PICKED_UP);
     }
 
     @Test

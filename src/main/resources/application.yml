@@ -1,6 +1,11 @@
 mealrelay:
   # Zone in which donors type and read times, for example Asia/Kolkata. Stored times are always UTC.
   time-zone: ${APP_TIME_ZONE:UTC}
+  pickups:
+    # Address that phones open when they scan a delivery QR code, for example https://mealrelay.example or
+    # http://192.168.1.20:8080 on a home network. Empty: the address of the volunteer's own request is used,
+    # which is "localhost" during local development and cannot be opened from a phone.
+    public-base-url: ${MEALRELAY_PICKUPS_PUBLIC_BASE_URL:}
 
 spring:
   application:

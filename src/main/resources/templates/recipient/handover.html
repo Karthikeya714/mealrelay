@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Confirm handover')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<main class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-7">
+            <h1 class="h3 mb-3">Confirm handover</h1>
+            <th:block th:replace="~{fragments/layout :: flash}"></th:block>
+
+            <div class="status-banner bad" role="alert" th:if="${preview == null}">
+                <span class="status-icon" aria-hidden="true">&#10060;</span>
+                <div th:text="${error != null ? error : 'This handover code is not valid.'}">Not valid</div>
+            </div>
+            <p th:if="${preview == null}" class="mt-3">
+                <a th:href="@{/recipient/reservations}">Back to my reservations</a>
+            </p>
+
+            <div class="auth-card" th:if="${preview != null}">
+                <p class="mb-1 text-body-secondary">A volunteer is at your door with</p>
+                <h2 class="h4" th:text="${preview.donationTitle}">Title</h2>
+                <dl class="row mb-3">
+                    <dt class="col-sm-4">Listed</dt>
+                    <dd class="col-sm-8">
+                        <span th:text="${preview.listedQuantity.stripTrailingZeros().toPlainString()}">5</span>
+                        <span th:text="${preview.unit.label}">kg</span>
+                    </dd>
+                    <dt class="col-sm-4">From</dt>
+                    <dd class="col-sm-8" th:text="${preview.donorName}">Donor</dd>
+                    <dt class="col-sm-4">Brought by</dt>
+                    <dd class="col-sm-8" th:text="${preview.volunteerName}">Volunteer</dd>
+                    <dt class="col-sm-4">Collected</dt>
+                    <dd class="col-sm-8" th:text="${#temporals.format(preview.pickedUpAt, 'dd MMM yyyy HH:mm')}">date</dd>
+                </dl>
+
+                <form th:action="@{/recipient/handover}" method="post" data-once>
+                    <input type="hidden" name="token" th:value="${token}">
+                    <div class="mb-3">
+                        <label for="receivedQuantity" class="form-label">Quantity you actually received
+                            (<span th:text="${preview.unit.label}">kg</span>)</label>
+                        <input type="text" inputmode="decimal" id="receivedQuantity" name="receivedQuantity"
+                               class="form-control" required
+                               th:value="${preview.listedQuantity.stripTrailingZeros().toPlainString()}">
+                        <div class="form-text">Check the food and enter what you really received. It cannot be more than listed.</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="notes" class="form-label">Notes (optional)</label>
+                        <input type="text" id="notes" name="notes" class="form-control" maxlength="500">
+                    </div>
+                    <button type="submit" class="btn btn-success w-100">Confirm that we received the food</button>
+                    <div class="form-text mt-2">
+                        This code works once and expires at
+                        <span th:text="${#temporals.format(preview.codeExpiresAt, 'dd MMM yyyy HH:mm')}">date</span>
+                        (<span th:text="${timeZone}">UTC</span>).
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script th:src="@{/js/once.js}"></script>
+</body>
+</html>

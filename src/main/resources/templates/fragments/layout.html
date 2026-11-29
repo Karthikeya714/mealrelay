@@ -47,10 +47,19 @@
                     <a class="nav-link" th:href="@{/recipient/reservations}">My reservations</a>
                 </li>
                 <li class="nav-item" sec:authorize="hasRole('RECIPIENT')">
+                    <a class="nav-link" th:href="@{/recipient/scan}">Scan delivery code</a>
+                </li>
+                <li class="nav-item" sec:authorize="hasRole('RECIPIENT')">
                     <a class="nav-link" th:href="@{/recipient/profile}">Matching profile</a>
                 </li>
                 <li class="nav-item" sec:authorize="hasRole('VOLUNTEER')">
                     <a class="nav-link" th:href="@{/volunteer/home}">Volunteer home</a>
+                </li>
+                <li class="nav-item" sec:authorize="hasRole('VOLUNTEER')">
+                    <a class="nav-link" th:href="@{/volunteer/tasks}">Pickup board</a>
+                </li>
+                <li class="nav-item" sec:authorize="hasRole('VOLUNTEER')">
+                    <a class="nav-link" th:href="@{/volunteer/assignments}">My pickups</a>
                 </li>
                 <li class="nav-item" sec:authorize="hasRole('ADMIN')">
                     <a class="nav-link" th:href="@{/admin/home}">Admin home</a>
@@ -77,6 +86,7 @@
 </nav>
 <th:block th:fragment="flash">
     <div class="alert alert-success" role="status" th:if="${success}" th:text="${success}"></div>
+    <div class="alert alert-warning" role="status" th:if="${warning}" th:text="${warning}"></div>
     <div class="alert alert-danger" role="alert" th:if="${error}" th:text="${error}"></div>
 </th:block>
 <th:block th:fragment="statusBadge(status)" th:switch="${status.name()}">

@@ -14,6 +14,7 @@ import com.mealrelay.exception.InvalidDonationStateException;
 import com.mealrelay.exception.ReservationConflictException;
 import com.mealrelay.security.MealRelayUserDetails;
 import com.mealrelay.service.DonationService;
+import com.mealrelay.service.PickupService;
 import com.mealrelay.service.ReservationService;
 import java.time.ZoneId;
 import java.util.List;
@@ -48,12 +49,14 @@ public class DonorDonationController {
 
     private final DonationService donationService;
     private final ReservationService reservationService;
+    private final PickupService pickupService;
     private final ZoneId timeZone;
 
     public DonorDonationController(DonationService donationService, ReservationService reservationService,
-                                   AppProperties properties) {
+                                   PickupService pickupService, AppProperties properties) {
         this.donationService = donationService;
         this.reservationService = reservationService;
+        this.pickupService = pickupService;
         this.timeZone = properties.timeZone();
     }
 
@@ -62,7 +65,7 @@ public class DonorDonationController {
     void restrictBinding(WebDataBinder binder) {
         binder.setAllowedFields("title", "description", "foodCategory", "quantity", "unit", "preparedAt",
                 "storageRequirement", "handlingNotes", "allergenInfo", "pickupAddressLine", "pickupCity",
-                "pickupPostalCode", "pickupLatitude", "pickupLongitude", "pickupDeadline");
+                "pickupPostalCode", "pickupDeadline");
     }
 
     @ModelAttribute("categories")
@@ -156,6 +159,7 @@ public class DonorDonationController {
     public String detail(@AuthenticationPrincipal MealRelayUserDetails user, @PathVariable Long id, Model model) {
         model.addAttribute("donation", donationService.get(user.getId(), id));
         model.addAttribute("reservations", reservationService.historyForDonation(user.getId(), id));
+        model.addAttribute("pickups", pickupService.forDonation(user.getId(), id));
         return "donor/donation-detail";
     }
 

@@ -56,4 +56,18 @@ public interface FoodDonationRepository
     default int releaseIfReserved(Long id, DonationStatus target, Instant now) {
         return releaseReserved(id, target, now, DonationStatus.RESERVED);
     }
+
+    /**
+     * Moves a donation from one status to another in one conditional UPDATE, so a pickup or delivery step
+     * changes it only if it is still in the status the step expects. Pending changes are flushed first.
+     *
+     * @return 1 on success, 0 if the donation was not in the {@code from} status
+     */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("""
+            update FoodDonation d
+               set d.status = :to, d.version = d.version + 1, d.updatedAt = :now
+             where d.id = :id and d.status = :from""")
+    int transition(@Param("id") Long id, @Param("from") DonationStatus from, @Param("to") DonationStatus to,
+                   @Param("now") Instant now);
 }

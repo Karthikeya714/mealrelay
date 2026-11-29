@@ -23,11 +23,6 @@ public class RoleHomeController {
         };
     }
 
-    @GetMapping("/volunteer/home")
-    public String volunteerHome() {
-        return "volunteer/home";
-    }
-
     @GetMapping("/admin/home")
     public String adminHome() {
         return "admin/home";

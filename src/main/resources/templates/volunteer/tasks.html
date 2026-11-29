@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Pickup board')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<main class="container py-5">
+    <h1 class="h3 mb-1">Pickup board</h1>
+    <p class="text-body-secondary">
+        Food that a verified organization has reserved and that needs a volunteer. Exact addresses are shown
+        after you accept a pickup.
+    </p>
+    <th:block th:replace="~{fragments/layout :: flash}"></th:block>
+
+    <div class="panel" th:if="${page.empty}">
+        <div class="empty-state">
+            <span class="empty-icon" aria-hidden="true">&#128230;</span>
+            <p class="mb-0">No pickups are waiting right now. Check back soon.</p>
+        </div>
+    </div>
+
+    <div th:each="t : ${page.content}">
+        <div th:replace="~{fragments/pickup :: taskCard(${t})}"></div>
+    </div>
+
+    <nav th:if="${page.totalPages > 1}" class="d-flex gap-2" aria-label="Pages">
+        <a class="btn btn-outline-secondary btn-sm" th:if="${page.hasPrevious()}"
+           th:href="@{/volunteer/tasks(page=${page.number - 1},size=${page.size})}">Previous</a>
+        <a class="btn btn-outline-secondary btn-sm" th:if="${page.hasNext()}"
+           th:href="@{/volunteer/tasks(page=${page.number + 1},size=${page.size})}">Next</a>
+    </nav>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script th:src="@{/js/once.js}"></script>
+</body>
+</html>

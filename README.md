@@ -4,10 +4,12 @@ MealRelay is a food-surplus rescue platform. It helps food donors coordinate wit
 organizations and volunteers so suitable surplus food is collected and distributed safely before its
 pickup deadline.
 
-> **Status: Phase 5 (reservations and concurrency safety).** Users can register, sign in and sign out;
+> **Status: Phase 6 (volunteer pickup and delivery).** Users can register, sign in and sign out;
 > administrators verify recipient organizations; donors create, edit, publish and cancel surplus-food
 > listings; verified recipients see ranked, explained recommendations and can reserve a donation, which
-> no other organization can then claim. Pickup and delivery are not built yet (Phase 6). See [Roadmap](#roadmap).
+> no other organization can then claim; volunteers accept pickups and deliver the food, and the receiving
+> organization confirms the handover with a one-time QR code. Notifications and automatic expiry are not
+> built yet (Phase 7). See [Roadmap](#roadmap).
 
 **Food safety:** the platform must not assume that all surplus food is safe to redistribute. Donors
 will provide accurate handling details and unsuitable donations must be rejectable. Local food-safety
@@ -26,7 +28,7 @@ The core workflow (built over later phases):
 5. Collection and delivery are confirmed and recorded.
 6. The platform tracks outcomes, failed pickups and verified impact.
 
-Not yet built (see roadmap): pickup and delivery, notifications, analytics, Docker, CI.
+Not yet built (see roadmap): notifications, automatic expiry, analytics, Docker, CI.
 
 ## Tech stack
 
@@ -184,6 +186,24 @@ its existing reservation). Release rules, history, audit and limits are in
 against PostgreSQL: ten organizations racing for one donation produce exactly one winner, and removing
 the claim and the index made the test fail.
 
+### Pickup, delivery and the QR handover
+
+A reserved donation shows up on the volunteers' **pickup board** (cities only). A volunteer accepts it and
+then sees both addresses; the recipient can instead choose to collect the food itself. The carrier marks the
+food picked up, and the receiving organization confirms the delivery and the quantity it really received.
+
+- **One winner:** accepting locks the reservation row, and a partial unique index allows one open assignment per
+  reservation, so two volunteers cannot hold the same pickup. Ten volunteers racing produced exactly one winner,
+  and removing the lock and the index made the same test report ten.
+- **Controlled lifecycle:** `ASSIGNED, PICKED_UP, DELIVERED, FAILED, CANCELLED`, with every move checked by
+  `AssignmentTransitions` and every actor and time recorded. Cancelling is possible only before pickup; failed or
+  cancelled pickups return to the board and can be reassigned.
+- **QR handover:** the volunteer makes a code, the recipient scans it with a phone and confirms. The QR holds only a
+  link with a 256-bit random token; only its hash is stored; it is single-use and expires after 30 minutes; the
+  image is drawn on the server so the token is never sent to a third party.
+
+Full rules, privacy table and settings: [docs/pickups.md](docs/pickups.md).
+
 ### Database migrations
 
 Flyway runs automatically at startup and applies `src/main/resources/db/migration/V*.sql` in order.
@@ -207,30 +227,39 @@ The persistence tests (`@DataJpaTest`) run against real PostgreSQL, not an in-me
 constraints, partial unique indexes and column types behave as in production. Set
 `TEST_DB_USERNAME` and `TEST_DB_PASSWORD` (and `TEST_DB_URL` if needed) before running `verify`, or
 put them in `.env`. Flyway creates the schema in the test database on the first run; the tests roll
-back their data, except the concurrency tests (`ReservationConcurrencyTests`), which must really commit
-and delete everything they create afterwards. Testcontainers is not used: it needs a container engine,
+back their data, except the concurrency tests (`ReservationConcurrencyTests`, `PickupConcurrencyTests`), which
+must really commit and delete everything they create afterwards. Testcontainers is not used: it needs a container engine,
 which was not available on the development machine, so the plan's "equivalent setup" (a real, disposable
 PostgreSQL) is used instead.
 
 ## Roadmap
 
 0 setup (done) - 1 domain model (done) - 2 authentication and verification (done) - 3 donation management (done) -
-4 matching (done) - 5 reservations and concurrency (this) - 6 pickup and delivery - 7 notifications and expiry -
-8 analytics and admin - 9 hardening - 10 release. Details and acceptance criteria are in the plan file.
+4 matching (done) - 5 reservations and concurrency (done) - 6 pickup and delivery (this) -
+7 notifications and expiry - 8 analytics and admin - 9 hardening - 10 release.
+Details and acceptance criteria are in the plan file.
 
-## Known limitations (Phase 5)
+## Known limitations (Phase 6)
+
+- No GPS tracking and no maps (excluded by the plan for this phase): volunteers get addresses, not routes.
+- Only volunteer pickups and recipient self-collection are offered; donor delivery exists in the database only.
+- A recipient cannot reject or dispute a delivery in the app; it can confirm a smaller quantity. A failed delivery (after pickup) ends the donation as EXPIRED.
+- Any enabled volunteer account can take pickups (at most 3 at once, `mealrelay.pickups.max-active-per-volunteer`); there is no vetting, vehicle or availability profile.
+- The QR code can be read by the in-app scanner (`/recipient/scan`, which needs https or `localhost` for the camera), by a phone's camera app, or by pasting the link. For phones set `mealrelay.pickups.public-base-url` (`MEALRELAY_PICKUPS_PUBLIC_BASE_URL`) to an address the phone can reach; see [docs/pickups.md](docs/pickups.md). The scanner was not tried with a physical camera.
+- Nobody is notified of reservation or pickup events, and nothing expires automatically (Phase 7).
+- There are no admin pages for pickups or reservations; admins can cancel or fail a pickup in the service layer only (Phase 8).
+- The Phase 6 pages were checked with automated tests and one real HTTP run, not in a browser by a person, and the QR code was decoded by software, not scanned with a phone.
+- The concurrency tests use a real PostgreSQL but not Testcontainers (no container engine here); they pass, and they fail when the protections are removed.
+
+### Carried over from Phase 5
 
 - A reservation whose deadline passes stays RESERVED until scheduled expiry exists (Phase 7); it can still be released, which expires the donation.
-- Pickup, handover and delivery are not built (Phase 6). Releasing is refused while a volunteer pickup is open, but nothing creates pickups yet.
-- Nobody is notified when a donation is reserved or released (Phase 7).
-- There is no admin page for reservations; admins can release one in the service layer only (Phase 8).
+- Releasing a reservation cancels a pickup that has not collected the food yet, and is refused once the food is picked up.
 - At most 5 active reservations per organization (`mealrelay.reservations.max-active-per-organization`); there is no per-donation quantity split, so a donation is claimed whole.
-- The concurrency tests used a real PostgreSQL but not Testcontainers (no container engine here); they pass, and they fail when the protections are removed.
-- The Phase 5 pages were checked with automated tests and one real HTTP run, not in a browser by a person.
 
 ### Carried over from Phase 4
 
-- Distances are straight-line estimates, not driving distances, and need coordinates that recipients and donors type in by hand; there is no address search or map yet. Without coordinates the distance factor is neutral.
+- Distances are straight-line estimates, not driving distances. They come from the typed address, which is looked up on OpenStreetMap Nominatim when it is saved (see "Address lookup" in `docs/matching.md`). If an address cannot be found the record is still saved and the distance factor is neutral. If only the city is found, the point is the middle of the city. The lookup needs internet access and sends the address to the Nominatim server.
 - Matching examines at most 500 open donations per request (earliest deadlines first); see [docs/matching.md](docs/matching.md).
 - Recommendations show the city only; the exact pickup address appears on the reservation page after reserving.
 - The matching rule is not personalised and does not learn from history.

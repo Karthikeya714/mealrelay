@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<th:block th:fragment="badge(p)" th:switch="${p.status.name()}">
+    <span th:case="'ASSIGNED'" class="badge text-bg-info">Assigned</span>
+    <span th:case="'PICKED_UP'" class="badge text-bg-primary">On the way</span>
+    <span th:case="'DELIVERED'" class="badge text-bg-success">Delivered</span>
+    <span th:case="'FAILED'" class="badge text-bg-danger">Failed</span>
+    <span th:case="*" class="badge text-bg-secondary">Cancelled</span>
+</th:block>
+
+<!-- Who carries the food: the volunteer's name, or the recipient organization itself -->
+<th:block th:fragment="carrier(p)">
+    <span th:if="${p.volunteerName != null}">Volunteer <strong th:text="${p.volunteerName}">Name</strong></span>
+    <span th:if="${p.volunteerName == null}"><strong th:text="${p.recipientName}">Organization</strong> collects it</span>
+</th:block>
+
+<ul class="soon-list" th:fragment="timeline(p)">
+    <li>
+        <span aria-hidden="true">&#128203;</span>
+        <span>Assigned <span th:text="${#temporals.format(p.assignedAt, 'dd MMM yyyy HH:mm')}">date</span></span>
+    </li>
+    <li th:if="${p.pickedUpAt != null}">
+        <span aria-hidden="true">&#128230;</span>
+        <span>Picked up <span th:text="${#temporals.format(p.pickedUpAt, 'dd MMM yyyy HH:mm')}">date</span></span>
+    </li>
+    <li th:if="${p.deliveredAt != null}">
+        <span aria-hidden="true">&#9989;</span>
+        <span>Delivered <span th:text="${#temporals.format(p.deliveredAt, 'dd MMM yyyy HH:mm')}">date</span>
+            <span th:if="${p.deliveredQuantity != null}">
+                &middot; received <span th:text="${p.deliveredQuantity.stripTrailingZeros().toPlainString()}">5</span>
+                <span th:text="${p.unit.label}">kg</span></span></span>
+    </li>
+    <li th:if="${p.closedAt != null and p.status.name() != 'DELIVERED'}">
+        <span aria-hidden="true">&#10060;</span>
+        <span><span th:text="${p.status.name() == 'FAILED' ? 'Failed' : 'Cancelled'}">Closed</span>
+            <span th:text="${#temporals.format(p.closedAt, 'dd MMM yyyy HH:mm')}">date</span>
+            <span th:if="${p.closedByName != null}">by <span th:text="${p.closedByName}">Name</span></span>:
+            <span th:text="${p.closedReason}">reason</span></span>
+    </li>
+</ul>
+
+<!-- A pickup waiting for a volunteer. Only cities are shown until the pickup is accepted. -->
+<div class="card mb-3" th:fragment="taskCard(t)">
+    <div class="card-body d-flex flex-wrap justify-content-between gap-3">
+        <div>
+            <h2 class="h5 mb-1" th:text="${t.donationTitle}">Title</h2>
+            <div class="text-body-secondary small mb-2">
+                <span th:text="${t.quantity.stripTrailingZeros().toPlainString()}">5</span>
+                <span th:text="${t.unit.label}">kg</span> &middot;
+                <span th:text="${t.foodCategory.label}">Category</span> &middot;
+                <span th:text="${t.storageRequirement.label}">Storage</span>
+            </div>
+            <div>From <strong th:text="${t.pickupCity}">City</strong>
+                to <strong th:text="${t.recipientName}">Organization</strong>
+                (<span th:text="${t.deliveryCity}">City</span>)</div>
+            <div class="small mt-1">Collect before
+                <strong th:text="${#temporals.format(t.pickupDeadline, 'dd MMM yyyy HH:mm')}">date</strong>
+                (<span th:text="${timeZone}">UTC</span>)</div>
+        </div>
+        <form th:action="@{/volunteer/tasks/{id}/accept(id=${t.reservationId})}" method="post" class="m-0 align-self-center"
+              data-once>
+            <button type="submit" class="btn btn-success">Accept this pickup</button>
+        </form>
+    </div>
+</div>
+</body>
+</html>
