@@ -9,6 +9,9 @@ mealrelay:
   pickups:
     # Tests build links from the request, whatever a developer put in .env.
     public-base-url: ""
+  tracking:
+    # Tests never call a routing server; tests that need routes replace the RouteEstimator bean.
+    routing-enabled: false
   geocoding:
     # Tests never call the internet. Tests that need a geocoder replace the bean with a stub or a local server.
     enabled: false

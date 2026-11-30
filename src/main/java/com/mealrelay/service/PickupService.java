@@ -29,6 +29,7 @@ import com.mealrelay.repository.FoodDonationRepository;
 import com.mealrelay.repository.HandoverTokenRepository;
 import com.mealrelay.repository.PickupAssignmentRepository;
 import com.mealrelay.repository.UserRepository;
+import com.mealrelay.repository.VolunteerLocationStore;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Clock;
@@ -88,13 +89,15 @@ public class PickupService {
     private final NotificationService notificationService;
     private final Clock clock;
     private final ZoneId zone;
+    private final VolunteerLocationStore locations;
 
     public PickupService(PickupAssignmentRepository assignments, DonationReservationRepository reservations,
                          FoodDonationRepository donations, UserRepository users, HandoverTokenRepository tokens,
                          DeliveryConfirmationRepository deliveries, AuditLogRepository auditLogs,
                          RecipientEligibilityService eligibility, QrCodeRenderer qrCodes,
                          PickupProperties properties, NotificationService notificationService, Clock clock,
-                         AppProperties appProperties) {
+                         AppProperties appProperties, VolunteerLocationStore locations) {
+        this.locations = locations;
         this.notificationService = notificationService;
         this.assignments = assignments;
         this.reservations = reservations;
@@ -256,6 +259,7 @@ public class PickupService {
 
         a.recordClosed(AssignmentStatus.CANCELLED, clock.instant(), cleaned, l.actor());
         assignments.saveAndFlush(a);
+        locations.delete(assignmentId); // the volunteer's position is not kept once the pickup has ended
         audit(actorId, "PICKUP_CANCELLED", assignmentId, "by " + l.actor().getRole() + ", back on the board");
         notificationService.pickupCancelled(NotificationService.Subject.of(l.reservation(), a), actorId, l.actor().getRole());
         log.info("User id={} ({}) cancelled assignment id={}", actorId, l.actor().getRole(), assignmentId);
@@ -297,6 +301,7 @@ public class PickupService {
         } else {
             assignments.saveAndFlush(a);
         }
+        locations.delete(assignmentId);
         audit(actorId, "PICKUP_FAILED", assignmentId, "by " + l.actor().getRole()
                 + (afterPickup ? ", after pickup: reservation closed, PICKED_UP -> EXPIRED" : ", before pickup: back on the board"));
         notificationService.pickupFailed(subject, actorId, afterPickup);
@@ -419,6 +424,7 @@ public class PickupService {
         if (donations.transition(donationId, DonationStatus.PICKED_UP, DonationStatus.COMPLETED, now) != 1) {
             throw new PickupConflictException(Reason.INVALID_STATE, "This donation is not on its way any more.");
         }
+        locations.delete(assignmentId);
         audit(l.actor().getId(), auditAction, assignmentId,
                 "donation=" + donationId + ", received=" + quantity.toPlainString() + ", PICKED_UP -> COMPLETED");
         notificationService.delivered(subject, l.actor().getId(), quantity, unitLabel);

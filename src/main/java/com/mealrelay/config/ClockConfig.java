@@ -9,7 +9,8 @@ import org.springframework.context.annotation.Configuration;
 /** One injectable clock so time-based rules can be tested deterministically, plus app settings. */
 @Configuration
 @EnableConfigurationProperties({AppProperties.class, MatchingProperties.class, ReservationProperties.class,
-        GeocodingProperties.class, PickupProperties.class, SchedulingProperties.class})
+        GeocodingProperties.class, PickupProperties.class, SchedulingProperties.class,
+        TrackingProperties.class})
 public class ClockConfig {
 
     @Bean

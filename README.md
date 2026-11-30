@@ -4,7 +4,9 @@ MealRelay is a food-surplus rescue platform. It helps food donors coordinate wit
 organizations and volunteers so suitable surplus food is collected and distributed safely before its
 pickup deadline.
 
-> **Status: Phase 8 (impact analytics and administration).** Administrators get a dashboard of confirmed deliveries (per unit, no estimates), organization and account suspension, complaint review and an audit log; see [docs/analytics.md](docs/analytics.md). Earlier: Phase 7 (notifications and automatic expiry). Users can register, sign in and sign out;
+> **Status: Phase 8.5 (live delivery tracking) on top of Phase 8 (impact analytics and administration).** Recipients can follow a volunteer who chooses to share their location, with a road or rough arrival estimate; see [docs/tracking.md](docs/tracking.md).
+>
+> Phase 8 (impact analytics and administration): Administrators get a dashboard of confirmed deliveries (per unit, no estimates), organization and account suspension, complaint review and an audit log; see [docs/analytics.md](docs/analytics.md). Earlier: Phase 7 (notifications and automatic expiry). Users can register, sign in and sign out;
 > administrators verify recipient organizations; donors create, edit, publish and cancel surplus-food
 > listings; verified recipients see ranked, explained recommendations and can reserve a donation, which
 > no other organization can then claim; volunteers accept pickups and deliver the food, and the receiving
@@ -323,3 +325,10 @@ Details and acceptance criteria are in the plan file.
 - The new pages and the charts were checked with automated tests and one HTTP run, not looked at in a browser by a person.
 - Complaints cannot be attached to organizations or accounts directly, only to a donation the reporter took part in.
 - Suspended accounts keep their history; there is no account deletion.
+
+## Known limitations (Phase 8.5)
+
+- Live tracking works only while the volunteer keeps the page open with the screen on (a web page cannot track in the background), only while the food is on the way, and only if the volunteer presses Start sharing.
+- The arrival time is an estimate without traffic. If the public OSRM demo server cannot be reached, a rough straight-line estimate is shown and labelled as rough.
+- Map tiles come from OpenStreetMap's public servers (light use only); the volunteer's and organization's coordinates go to the OSRM server for routing.
+- Not tried with a moving phone or looked at in a browser by a person; tests use fake positions and a stub routing server.

@@ -27,7 +27,7 @@ class SchedulerTests {
         doThrow(new IllegalStateException("database down")).when(expiry).expireOverdue();
         doThrow(new IllegalStateException("also down")).when(reminders).sendDueReminders();
 
-        new ScheduledJobs(expiry, reminders, dispatcher).runOnce();
+        new ScheduledJobs(expiry, reminders, dispatcher, mock(TrackingService.class)).runOnce();
 
         verify(expiry).expireOverdue();
         verify(reminders).sendDueReminders();
@@ -39,7 +39,7 @@ class SchedulerTests {
         ExpiryService expiry = mock(ExpiryService.class);
         ReminderService reminders = mock(ReminderService.class);
         NotificationDispatcher dispatcher = mock(NotificationDispatcher.class);
-        ScheduledJobs jobs = new ScheduledJobs(expiry, reminders, dispatcher);
+        ScheduledJobs jobs = new ScheduledJobs(expiry, reminders, dispatcher, mock(TrackingService.class));
 
         jobs.runOnce();
         jobs.runOnce();

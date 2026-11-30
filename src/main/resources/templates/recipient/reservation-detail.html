@@ -90,6 +90,7 @@
              th:if="${p.status.name() == 'PICKED_UP' and p.volunteerName != null}">
             The food is on its way. When the volunteer arrives, scan the QR code on their screen.
             <a class="btn btn-success btn-sm ms-2" th:href="@{/recipient/scan}">Scan delivery code</a>
+            <a class="btn btn-outline-success btn-sm ms-1" th:href="@{/recipient/pickups/{id}/track(id=${p.id})}">Track the volunteer</a>
         </div>
 
         <div class="d-flex flex-wrap gap-2 mt-2">

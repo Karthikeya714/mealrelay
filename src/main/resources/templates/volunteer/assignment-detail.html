@@ -43,6 +43,20 @@
         (<span th:text="${timeZone}">UTC</span>), keep it as the handling notes say, then mark it as picked up.
     </div>
 
+    <div class="panel mb-4" id="shareCard"
+         th:if="${pickup.status.name() == 'PICKED_UP' and pickup.canCreateHandoverCode}"
+         th:attr="data-location-url=@{/volunteer/assignments/{id}/location(id=${pickup.id})},data-stop-url=@{/volunteer/assignments/{id}/location/stop(id=${pickup.id})},data-assignment=${pickup.id},data-csrf-header=${_csrf.headerName},data-csrf-token=${_csrf.token}">
+        <h2 class="h5">Share your live location with the recipient</h2>
+        <p class="small text-body-secondary mb-2">
+            Optional. While you share, <strong th:text="${pickup.recipientName}">the organization</strong> can see where you are
+            and about how long you will take, only until the delivery is confirmed. Only your latest position is kept, no history.
+            Keep this page open and the screen on; the browser cannot send your position from the background.
+        </p>
+        <button type="button" class="btn btn-success btn-sm" id="shareStart">Start sharing</button>
+        <button type="button" class="btn btn-outline-secondary btn-sm d-none" id="shareStop">Stop sharing</button>
+        <div class="small mt-2" id="shareStatus" role="status">Not sharing.</div>
+    </div>
+
     <div class="row g-4">
         <div class="col-lg-7">
             <dl class="row">
@@ -138,5 +152,6 @@
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 <th:block th:replace="~{fragments/layout :: scripts}"></th:block>
 <script th:src="@{/js/once.js}"></script>
+<script th:src="@{/js/track-share.js}"></script>
 </body>
 </html>

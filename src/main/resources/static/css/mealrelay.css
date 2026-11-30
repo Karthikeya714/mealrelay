@@ -517,3 +517,6 @@ a.stat-card:hover {
 /* administration tables */
 .mr-actions-col { min-width: 16rem; }
 .mr-prewrap { white-space: pre-wrap; }
+
+/* live tracking map */
+.mr-map { height: 380px; border-radius: 1rem; border: 1px solid var(--bs-border-color); }

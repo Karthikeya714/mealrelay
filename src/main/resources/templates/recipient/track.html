@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Track the delivery')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<link rel="stylesheet" th:href="@{/css/vendor/leaflet.css}">
+<main class="container py-5">
+    <a class="small" th:href="@{/recipient/reservations}">&larr; My reservations</a>
+    <h1 class="h3 mt-2">Track the delivery</h1>
+    <p class="text-body-secondary">
+        <span th:if="${view.volunteerName != null}">Volunteer <strong th:text="${view.volunteerName}">Name</strong>.</span>
+        The position is the last one the volunteer's phone sent, and only while the food is on the way. Times are
+        estimates, not promises.
+    </p>
+
+    <div id="trackMap" class="mr-map mb-3" role="img" aria-label="Map with the volunteer and your organization"
+         th:attr="data-position-url=@{/recipient/pickups/{id}/track/position(id=${assignmentId})}"></div>
+    <div class="fw-semibold" id="trackStatus" role="status" aria-live="polite" th:text="${view.message != null ? view.message : 'Loading...'}">Loading...</div>
+    <div class="h5 mb-1" id="trackEta"></div>
+    <div class="small text-body-secondary" id="trackNote"></div>
+
+    <p class="mt-4">When the volunteer arrives, scan their QR code to confirm what you received.
+        <a class="btn btn-success btn-sm ms-1" th:href="@{/recipient/scan}">Scan delivery code</a></p>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script th:src="@{/js/vendor/leaflet.js}"></script>
+<script th:src="@{/js/track-view.js}"></script>
+</body>
+</html>
