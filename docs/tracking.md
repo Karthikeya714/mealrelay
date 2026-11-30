@@ -38,7 +38,7 @@ recipient sees "last seen ... ago" and **no arrival time** (after `live-seconds`
 ## Map tiles
 
 The map uses OpenStreetMap tiles through Leaflet (vendored in `static/js/vendor` and `static/css/vendor`). The
-content security policy allows images only from this site, `data:` and `https://*.tile.openstreetmap.org`. The tile
+content security policy allows images only from this site, `data:` and `https://tile.openstreetmap.org`. The tile
 servers see the recipient's IP address and the map area; the page sends the site origin as referrer, as the tile usage
 policy asks. The public tile servers are for light use; use a tile provider for production.
 

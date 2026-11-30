@@ -30,7 +30,7 @@ public class SecurityConfig {
             "default-src 'self'",
             "script-src 'self' https://cdn.jsdelivr.net",
             "style-src 'self' https://cdn.jsdelivr.net",
-            "img-src 'self' data: https://*.tile.openstreetmap.org",
+            "img-src 'self' data: https://tile.openstreetmap.org",
             "base-uri 'self'",
             "form-action 'self'",
             "frame-ancestors 'none'");

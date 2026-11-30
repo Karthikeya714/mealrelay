@@ -148,7 +148,7 @@ class TrackingWebTests extends NotificationTestBase {
     void theContentSecurityPolicyAllowsOnlyTheMapTilesAsAnOutsideImageSource() throws Exception {
         pickUp();
         mockMvc.perform(get("/recipient/pickups/" + assignmentId + "/track").with(signedIn(reserved.recipient())))
-                .andExpect(header().string("Content-Security-Policy", containsString("img-src 'self' data: https://*.tile.openstreetmap.org")))
+                .andExpect(header().string("Content-Security-Policy", containsString("img-src 'self' data: https://tile.openstreetmap.org")))
                 .andExpect(header().string("Content-Security-Policy", containsString("script-src 'self' https://cdn.jsdelivr.net")))
                 .andExpect(header().string("Permissions-Policy", containsString("geolocation=(self)")));
     }
