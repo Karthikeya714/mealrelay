@@ -24,7 +24,7 @@
         </a>
         <!-- Outside the collapsible menu, so it is visible at every window width. On a wide screen it sits at the right end. -->
         <a class="mr-bell btn btn-outline-secondary position-relative ms-auto me-2 ms-lg-2 me-lg-0 order-lg-last"
-           sec:authorize="isAuthenticated()" th:href="@{/notifications}" data-bell
+           sec:authorize="isAuthenticated() and !hasAuthority('PRE_MFA')" th:href="@{/notifications}" data-bell
            th:attr="aria-label=${unreadNotifications != null and unreadNotifications > 0} ? 'Notifications, ' + ${unreadNotifications} + ' unread' : 'Notifications'">
             <span class="mr-bell-icon" aria-hidden="true">&#128276;</span>
             <span class="mr-badge" data-bell-badge
@@ -89,11 +89,8 @@
                     <a class="nav-link" th:href="@{/activity}">My activity</a>
                 </li>
             </ul>
-            <div class="d-flex align-items-center gap-2" sec:authorize="isAnonymous()">
-                <a class="btn btn-outline-success btn-sm" th:href="@{/login}">Sign in</a>
-                <a class="btn btn-success btn-sm" th:href="@{/register}">Register</a>
-            </div>
-            <div class="d-flex align-items-center gap-2" sec:authorize="isAuthenticated()">
+            <div class="d-flex align-items-center gap-2" sec:authorize="isAuthenticated() and !hasAuthority('PRE_MFA')">
+                <a class="btn btn-outline-secondary btn-sm" th:href="@{/account/security}">Account security</a>
                 <span class="mr-user">
                     <span class="mr-avatar" aria-hidden="true">&#128100;</span>
                     <span class="small" sec:authentication="principal.displayName">Name</span>

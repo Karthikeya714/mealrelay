@@ -162,3 +162,15 @@ confirms the delivery directly in the app.
 - No admin pages for pickups; admins can cancel or fail one in the service layer only (Phase 8).
 - The in-app scanner was tested by decoding the server's real QR image with the same library it uses, and by automated tests of
   the pages and the scan endpoint, but **not** with a physical camera or in a browser by a person.
+
+## Update (Phase 9.5): the code is no longer part of a request address
+
+The QR link is now `/recipient/handover#<token>`. The part after `#` is never sent to the server by a browser, so the
+one-time token is no longer in a reverse proxy's access log, the server log or a `Referer`. The landing page
+(`/recipient/handover`) reads it with a small script, removes it from the address bar and sends it to the server in a
+form (`POST /recipient/handover/preview`, request body). If the recipient is signed out when the camera opens the link,
+the sign-in page keeps the code in that tab's session storage and the landing page picks it up after sign-in. The
+in-app scanner and the paste box also post the code in a body, and the confirmation page is the answer to that post
+(not a redirect to an address that holds the token). The old `/recipient/handover/<token>` address no longer exists;
+pasting an old-style link still works because only the token is taken from it. The browser fragment behaviour across
+the sign-in redirect was not tried on a real phone.

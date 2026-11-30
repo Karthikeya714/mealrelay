@@ -1,12 +1,17 @@
 package com.mealrelay.security;
 
+import com.mealrelay.config.AccountSecurityProperties;
 import com.mealrelay.repository.UserRepository;
+import java.time.Clock;
+import java.time.Duration;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
@@ -35,14 +40,33 @@ public class SecurityConfig {
         return new BCryptPasswordEncoder();
     }
 
+    /** The password check, which also refuses addresses that were never verified. */
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http, ObjectProvider<UserRepository> users) throws Exception {
+    AuthenticationProvider authenticationProvider(ObjectProvider<UserDetailsService> userDetailsService, PasswordEncoder passwordEncoder) {
+        // web-only test slices have no user store: then nobody can sign in, which is what they expect
+        UserDetailsService users = userDetailsService.getIfAvailable(() -> username -> {
+            throw new org.springframework.security.core.userdetails.UsernameNotFoundException("No user store");
+        });
+        return new MealRelayAuthenticationProvider(users, passwordEncoder);
+    }
+
+    @Bean
+    SecurityFilterChain securityFilterChain(HttpSecurity http, ObjectProvider<UserRepository> users,
+                                            ObjectProvider<Clock> clock, ObjectProvider<AccountSecurityProperties> account)
+            throws Exception {
+        Clock theClock = clock.getIfAvailable(Clock::systemUTC);
+        Duration pending = Duration.ofMinutes(account.getIfAvailable(() -> new AccountSecurityProperties(24, 30, 60, 5, 15, 10, "", "MealRelay"))
+                .mfaPendingMinutes());
         // a suspended person is signed out on their next request (skipped in slices that have no database)
         users.ifAvailable(repository -> http.addFilterAfter(new AccountStatusFilter(repository), AnonymousAuthenticationFilter.class));
+        // someone who has given the password but not the code can only reach the code page
+        http.addFilterAfter(new MfaPendingFilter(theClock, pending), AnonymousAuthenticationFilter.class);
         http
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/", "/health", "/login", "/register", "/error",
+                                "/forgot-password", "/reset-password", "/verify-email", "/verify-email/resend",
                                 "/css/**", "/js/**").permitAll()
+                        .requestMatchers("/login/mfa").hasAuthority(PreMfaAuthentication.AUTHORITY)
                         .requestMatchers("/admin/**").hasRole("ADMIN")
                         .requestMatchers("/donor/**").hasRole("DONOR")
                         .requestMatchers("/recipient/**").hasRole("RECIPIENT")
@@ -53,8 +77,9 @@ public class SecurityConfig {
                 .formLogin(form -> form
                         .loginPage("/login")
                         .usernameParameter("email")
-                        .defaultSuccessUrl("/dashboard")
-                        .failureUrl("/login?error")
+                        .successHandler(new MfaAwareAuthenticationSuccessHandler(theClock))
+                        .failureHandler((request, response, exception) -> response.sendRedirect(request.getContextPath()
+                                + (exception instanceof EmailNotVerifiedException ? "/login?unverified" : "/login?error")))
                         .permitAll())
                 .logout(logout -> logout
                         .logoutUrl("/logout")

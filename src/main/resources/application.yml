@@ -6,10 +6,33 @@ mealrelay:
     # http://192.168.1.20:8080 on a home network. Empty: the address of the volunteer's own request is used,
     # which is "localhost" during local development and cannot be opened from a phone.
     public-base-url: ${MEALRELAY_PICKUPS_PUBLIC_BASE_URL:}
+  mail:
+    # smtp sends real e-mail (needs SPRING_MAIL_HOST etc., MEALRELAY_MAIL_FROM and MEALRELAY_PUBLIC_BASE_URL). The dev
+    # profile uses "log" so links appear in the console. See docs/account-security.md.
+    mode: ${MEALRELAY_MAIL_MODE:smtp}
+    from: ${MEALRELAY_MAIL_FROM:}
+    public-base-url: ${MEALRELAY_PUBLIC_BASE_URL:}
+  account-security:
+    # Base64 of 32 random bytes; encrypts authenticator secrets. Empty = two-factor sign-in is not offered.
+    mfa-encryption-key: ${MEALRELAY_MFA_KEY:}
 
 spring:
   application:
     name: mealrelay
+  mail:
+    # The values come from .env or real environment variables. They are mapped here by name because a .env file is read
+    # as plain properties, not as environment variables. Only used when mealrelay.mail.mode=smtp.
+    host: ${SPRING_MAIL_HOST:}
+    port: ${SPRING_MAIL_PORT:587}
+    username: ${SPRING_MAIL_USERNAME:}
+    password: ${SPRING_MAIL_PASSWORD:}
+    properties:
+      "[mail.smtp.auth]": ${SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH:true}
+      "[mail.smtp.starttls.enable]": ${SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE:true}
+      # a mail server that does not answer must not hold a request for long
+      "[mail.smtp.connectiontimeout]": 5000
+      "[mail.smtp.timeout]": 8000
+      "[mail.smtp.writetimeout]": 8000
   profiles:
     default: dev
   # Optional local .env file (KEY=VALUE lines) in the working directory. Never committed.

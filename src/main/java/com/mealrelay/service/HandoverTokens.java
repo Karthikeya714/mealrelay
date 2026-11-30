@@ -17,7 +17,7 @@ public final class HandoverTokens {
 
     private static final SecureRandom RANDOM = new SecureRandom();
     private static final Pattern SHAPE = Pattern.compile("[A-Za-z0-9_-]{43}");
-    private static final String LINK_MARKER = "/recipient/handover/";
+    private static final String LINK_MARKER = "/recipient/handover";
 
     private HandoverTokens() {
     }
@@ -34,7 +34,7 @@ public final class HandoverTokens {
     }
 
     /**
-     * Finds the token in what a person scanned or pasted: the full link ({@code .../recipient/handover/<token>}),
+     * Finds the token in what a person scanned or pasted: the full link ({@code .../recipient/handover#<token>}),
      * the link with a trailing slash, query or fragment, or the bare token. Only the token is used afterwards, so
      * a pasted link to another website is never followed.
      *
@@ -52,7 +52,13 @@ public final class HandoverTokens {
         if (marker < 0) {
             return null;
         }
-        String rest = trimmed.substring(marker + LINK_MARKER.length());
+        // the link is ".../recipient/handover#<token>" (the token after "#" is never sent to the server by a browser);
+        // the older ".../recipient/handover/<token>" form is still understood when someone pastes it
+        int start = marker + LINK_MARKER.length();
+        if (start >= trimmed.length() || (trimmed.charAt(start) != '#' && trimmed.charAt(start) != '/')) {
+            return null;
+        }
+        String rest = trimmed.substring(start + 1);
         int end = 0;
         while (end < rest.length() && isTokenCharacter(rest.charAt(end))) {
             end++;

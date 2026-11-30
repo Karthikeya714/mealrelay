@@ -10,6 +10,7 @@ import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.classic.spi.IThrowableProxy;
 import ch.qos.logback.core.read.ListAppender;
+import com.mealrelay.RecordingMailGateway;
 import com.mealrelay.TestRoles;
 import com.mealrelay.entity.DonationStatus;
 import com.mealrelay.entity.FoodDonation;
@@ -43,7 +44,8 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
 class SecurityHardeningTests extends NotificationTestBase {
 
     /** Pages anyone may open without signing in. */
-    private static final Set<String> PUBLIC_GET = Set.of("/", "/login", "/register", "/health");
+    private static final Set<String> PUBLIC_GET = Set.of("/", "/login", "/register", "/health", "/forgot-password",
+            "/reset-password", "/verify-email");
     /** The same for POST: only the sign-in and registration forms (still protected by CSRF). */
     private static final String[] HOSTILE_VALUES = {
             "' OR '1'='1' --", "\"; DROP TABLE users; --", "<script>alert(1)</script>", "%", "_", "\\", "../../etc/passwd",
@@ -287,6 +289,15 @@ class SecurityHardeningTests extends NotificationTestBase {
             mockMvc.perform(post("/login").with(csrf()).param("email", email).param("password", "wrong-" + secret));
             mockMvc.perform(post("/login").with(csrf()).param("email", email).param("password", secret));
 
+            mockMvc.perform(post("/forgot-password").with(csrf()).param("email", email));
+            String verificationToken = RecordingMailGateway.tokenIn(mailbox.to(email).get(0));
+            User enrolling = saveUser(Role.DONOR);
+            String authenticatorSecret = mfaService.beginEnrollment(enrolling.getId()).secret();
+            mfaService.confirmEnrollment(enrolling.getId(), com.mealrelay.security.Totp.code(authenticatorSecret,
+                    com.mealrelay.security.Totp.stepOf(java.time.Instant.now())));
+            String recoveryHash = jdbc.queryForObject("select code_hash from mfa_recovery_codes where user_id = :id limit 1",
+                    Map.of("id", enrolling.getId()), String.class);
+
             User volunteer = volunteer();
             Reserved r = reserved();
             Long assignment = accept(volunteer, r);
@@ -295,7 +306,7 @@ class SecurityHardeningTests extends NotificationTestBase {
             String link = TestRoles.as("VOLUNTEER",
                     () -> pickupService.createHandoverCode(volunteer.getId(), assignment, "https://app.test")).link();
             String token = QrTestSupport.tokenOf(link);
-            mockMvc.perform(get("/recipient/handover/" + token).with(signedIn(r.recipient())));
+            mockMvc.perform(post("/recipient/handover/preview").with(csrf()).with(signedIn(r.recipient())).param("code", link));
             TestRoles.run("RECIPIENT", () -> pickupService.confirmHandover(r.recipient().getId(), token, new BigDecimal("5"), null));
 
             String hash = users.findByEmail(email).orElseThrow().getPasswordHash();
@@ -309,7 +320,8 @@ class SecurityHardeningTests extends NotificationTestBase {
             String everything = String.join("\n", lines);
             assertThat(everything).as("log output").isNotBlank()
                     .doesNotContain(secret).doesNotContain(hash).doesNotContain(token)
-                    .doesNotContain("17.38512").doesNotContain("78.48671");
+                    .doesNotContain("17.38512").doesNotContain("78.48671")
+                    .doesNotContain(verificationToken).doesNotContain(authenticatorSecret).doesNotContain(recoveryHash);
         } finally {
             root.detachAppender(appender);
             root.setLevel(before);
@@ -319,6 +331,10 @@ class SecurityHardeningTests extends NotificationTestBase {
 
     @Autowired
     private TrackingService trackingService;
+    @Autowired
+    private MfaService mfaService;
+    @Autowired
+    private RecordingMailGateway mailbox;
 
     @Autowired
     private org.springframework.core.env.Environment environment;

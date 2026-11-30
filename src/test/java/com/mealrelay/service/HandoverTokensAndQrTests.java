@@ -65,7 +65,7 @@ class HandoverTokensAndQrTests {
         for (String text : new String[]{null, "", "   ", "hello", "https://app.test/recipient/handover/",
                 "https://app.test/recipient/handover/" + token.substring(1),
                 "https://app.test/other/" + token, token + "x", "x" + token,
-                "https://app.test/recipient/handover/<script>"}) {
+                "https://app.test/recipient/handover/<script>", "https://app.test/recipient/handover#", "https://app.test/recipient/handoverX" + token}) {
             assertThat(HandoverTokens.extract(text)).as(String.valueOf(text)).isNull();
         }
     }
@@ -84,7 +84,7 @@ class HandoverTokensAndQrTests {
     @Test
     void theQrCodeIsARealImageThatReadsBackAsExactlyTheText() throws Exception {
         QrCodeRenderer renderer = new QrCodeRenderer();
-        String text = "https://mealrelay.example/recipient/handover/" + HandoverTokens.newToken();
+        String text = "https://mealrelay.example/recipient/handover#" + HandoverTokens.newToken();
 
         String dataUri = renderer.toPngDataUri(text);
 

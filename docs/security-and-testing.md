@@ -86,16 +86,17 @@ failed-pickup recovery, notifications retry, analytics accuracy and duplicate co
    shipped configuration only raises `com.mealrelay` to DEBUG in the dev profile, and a test fails if the shipped
    configuration enables the others. Do not enable `org.hibernate`, `org.springframework.web` or
    `org.springframework.security` debug or trace logging in production.
-4. **The handover token is part of the URL** (`/recipient/handover/<token>`), so it can appear in a reverse proxy's access
-   log or a browser's history. It is single use, expires, is unguessable and is not sent to other sites (same-origin
-   referrer policy), which limits the damage, but the access logs of any proxy in front of the application should be
-   treated as sensitive.
+4. **The handover token was part of the URL** (`/recipient/handover/<token>`), so it could appear in a reverse proxy's
+   access log or a browser's history. **Fixed in Phase 9.5:** the link is now `/recipient/handover#<token>`, which a
+   browser never sends to the server, and the token travels in a request body (see [pickups.md](pickups.md)). Single
+   use, expiry and unguessability are unchanged.
 
 ## Remaining limitations (not fixed, not verified)
 
 * **No brute-force protection on sign-in** (no attempt limit, delay or lockout) and no rate limiting of any request. A
   production deployment needs this, at the proxy or in the application.
-* No password reset, no e-mail verification, no multi-factor sign-in, no e-mail sending at all.
+* Password reset, e-mail verification and two-factor sign-in were added in Phase 9.5 (see [account-security.md](account-security.md));
+  they are not covered by the Phase 9 numbers above.
 * The session cookie is `Secure` by default but the dev profile turns that off for plain `http://localhost`. HTTPS
   (and an HSTS header, which Spring only sends on HTTPS) must come from the deployment.
 * The content security policy allows scripts from `cdn.jsdelivr.net` (Bootstrap, loaded with an integrity hash) and

@@ -14,6 +14,11 @@ server:
         # Plain http://localhost cannot send Secure cookies, so login would not work with the default.
         secure: false
 
+mealrelay:
+  mail:
+    # Development only: messages (with their links) are written to the console instead of being sent.
+    mode: ${MEALRELAY_MAIL_MODE:log}
+
 logging:
   level:
     com.mealrelay: DEBUG

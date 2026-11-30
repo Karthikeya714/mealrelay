@@ -81,6 +81,7 @@ abstract class NotificationTestBase extends IntegrationTestBase {
     /** A second user of the recipient's organization. */
     protected User colleagueOf(User recipient) {
         User colleague = new User(uniqueEmail("colleague"), passwordEncoder.encode(PASSWORD), "Colleague", Role.RECIPIENT);
+        colleague.markEmailVerified(java.time.Instant.now());
         colleague.setOrganization(recipient.getOrganization());
         return users.saveAndFlush(colleague);
     }

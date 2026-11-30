@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Set up two-factor sign-in')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<main class="container py-5">
+    <div class="row justify-content-center"><div class="col-lg-6">
+        <h1 class="h3 mb-3">Set up two-factor sign-in</h1>
+        <ol class="mb-3">
+            <li>Open an authenticator app on your phone and add an account by scanning this picture.</li>
+            <li>Type the 6-digit code the app shows, to check that it works.</li>
+        </ol>
+        <div class="panel text-center mb-3">
+            <img th:src="${qrImage}" alt="Authenticator setup QR code" width="280" height="280">
+            <p class="small mt-2 mb-1">Cannot scan? Type this key into the app:</p>
+            <p class="fw-semibold text-break mb-0" th:text="${secret}">KEY</p>
+        </div>
+        <form th:action="@{/account/security/mfa/confirm}" method="post" data-once>
+            <label for="code" class="form-label">Code from the app</label>
+            <div class="d-flex gap-2">
+                <input type="text" id="code" name="code" class="form-control" inputmode="numeric" autocomplete="one-time-code" maxlength="10" required>
+                <button type="submit" class="btn btn-success text-nowrap">Turn on</button>
+            </div>
+        </form>
+        <p class="small text-body-secondary mt-3">Two-factor sign-in stays off until you confirm a code. This key is shown only now.</p>
+    </div></div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script th:src="@{/js/once.js}"></script>
+</body>
+</html>

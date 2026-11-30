@@ -338,7 +338,7 @@ public class PickupService {
         tokens.saveAndFlush(new HandoverToken(a, HandoverTokens.hash(token), l.actor(), expires));
 
         String base = properties.publicBaseUrl().isBlank() ? fallbackBaseUrl : properties.publicBaseUrl();
-        String link = base.replaceAll("/+$", "") + "/recipient/handover/" + token;
+        String link = base.replaceAll("/+$", "") + "/recipient/handover#" + token; // after "#": a browser never sends it to the server, so it stays out of access logs
         audit(actorId, "HANDOVER_CODE_CREATED", assignmentId, "valid for " + properties.handoverCodeMinutes() + " minutes");
         return new HandoverCode(link, qrCodes.toPngDataUri(link), local(expires));
     }

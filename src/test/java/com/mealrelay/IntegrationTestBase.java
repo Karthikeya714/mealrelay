@@ -39,6 +39,7 @@ import org.springframework.transaction.annotation.Transactional;
  * transaction that is rolled back, including requests made through MockMvc (same thread).
  */
 @SpringBootTest
+@org.springframework.context.annotation.Import(TestMailConfig.class)
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Transactional
@@ -110,6 +111,7 @@ public abstract class IntegrationTestBase {
     protected User saveUser(Role role) {
         User user = new User(uniqueEmail(role.name().toLowerCase()), passwordEncoder.encode(PASSWORD),
                 "Test " + role, role);
+        user.markEmailVerified(Instant.now());
         return users.saveAndFlush(user);
     }
 
@@ -125,6 +127,7 @@ public abstract class IntegrationTestBase {
     protected User saveRecipient(VerificationStatus status) {
         User user = new User(uniqueEmail("recipient"), passwordEncoder.encode(PASSWORD), "Test RECIPIENT",
                 Role.RECIPIENT);
+        user.markEmailVerified(Instant.now());
         user.setOrganization(saveRecipientOrganization(status));
         return users.saveAndFlush(user);
     }

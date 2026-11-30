@@ -4,7 +4,7 @@ MealRelay is a food-surplus rescue platform. It helps food donors coordinate wit
 organizations and volunteers so suitable surplus food is collected and distributed safely before its
 pickup deadline.
 
-> **Status: Phase 9 (testing, security and hardening review; see [docs/security-and-testing.md](docs/security-and-testing.md)), on top of Phase 8.5 (live delivery tracking) on top of Phase 8 (impact analytics and administration).** Recipients can follow a volunteer who chooses to share their location, with a road or rough arrival estimate; see [docs/tracking.md](docs/tracking.md).
+> **Status: Phase 9.5 (account security: e-mail verification, password reset, two-factor sign-in, QR token out of the URL; see [docs/account-security.md](docs/account-security.md)) on top of Phase 9 (testing, security and hardening review; see [docs/security-and-testing.md](docs/security-and-testing.md)), on top of Phase 8.5 (live delivery tracking) on top of Phase 8 (impact analytics and administration).** Recipients can follow a volunteer who chooses to share their location, with a road or rough arrival estimate; see [docs/tracking.md](docs/tracking.md).
 >
 > Phase 8 (impact analytics and administration): Administrators get a dashboard of confirmed deliveries (per unit, no estimates), organization and account suspension, complaint review and an audit log; see [docs/analytics.md](docs/analytics.md). Earlier: Phase 7 (notifications and automatic expiry). Users can register, sign in and sign out;
 > administrators verify recipient organizations; donors create, edit, publish and cancel surplus-food
@@ -337,8 +337,19 @@ Details and acceptance criteria are in the plan file.
 
 Full details, the test report and the findings are in [docs/security-and-testing.md](docs/security-and-testing.md).
 
-- There is no sign-in attempt limit or rate limiting, no password reset, no e-mail verification and no multi-factor sign-in.
-- The one-time handover token is part of a URL, so proxy access logs must be treated as sensitive. Never enable `org.hibernate` or Spring web/security debug logging in production (it prints password hashes and URLs).
+- There is no sign-in attempt limit or rate limiting for passwords (the two-factor step does limit wrong codes). Password reset, e-mail verification and two-factor sign-in exist since Phase 9.5, see below.
+- The one-time handover token is no longer part of a URL (Phase 9.5). Never enable `org.hibernate` or Spring web/security debug logging in production (it prints password hashes and URLs).
 - Two advisories on `spring-webmvc` 6.2.19 are fixed only in Spring Framework 7; they concern features this application does not use. Re-check when upgrading Spring Boot.
 - Not tested: Testcontainers (no container engine here), a browser end-to-end run, load, a penetration test, real phones, real e-mail.
 - Coverage is 96.6 % of instructions (JaCoCo report in `target/site/jacoco` after `./mvnw verify`).
+
+## Known limitations (Phase 9.5)
+
+Details in [docs/account-security.md](docs/account-security.md).
+
+- E-mail is sent through an SMTP server you configure; it was **not** tried against a real mail server here. In development the messages (with their links) are printed in the console.
+- New accounts must confirm their e-mail address before they can sign in. Accounts that existed before the migration were marked confirmed.
+- Two-factor sign-in (authenticator app codes) is optional for everyone, including administrators; nothing forces it. If the phone and all recovery codes are lost there is no self-service way back in (an administrator must turn it off in the database).
+- Authenticator secrets are encrypted with `MEALRELAY_MFA_KEY`; losing or changing the key makes saved authenticators unusable. Without a key the feature is off.
+- There is still no limit on wrong passwords at sign-in and no CAPTCHA.
+- The QR code and e-mail links keep their token after a `#`; this was tested with HTTP requests, not on a real phone or in several browsers.

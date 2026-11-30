@@ -12,7 +12,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
- * Signs out a person whose account was suspended (or deleted) while they were signed in. The sign-in itself already
+ * Signs out a person whose account was suspended (or deleted), or whose password was reset, while they were signed in. The sign-in itself already
  * refuses a suspended account; this closes the gap for an already open session, so a suspension takes effect on the
  * very next request instead of at the end of the session. The account is looked up in the database on every request
  * of a signed-in person (one small query), never taken from the session.
@@ -30,8 +30,17 @@ public class AccountStatusFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        String path = request.getServletPath();
+        String uri = request.getRequestURI();
+        String context = request.getContextPath();
+        String path = context != null && !context.isEmpty() && uri.startsWith(context) ? uri.substring(context.length()) : uri;
         return path.startsWith("/css/") || path.startsWith("/js/") || path.equals("/error");
+    }
+
+    /** Active, and no password reset since this session started. */
+    private boolean stillValid(MealRelayUserDetails principal) {
+        return users.findAccountStateById(principal.getId())
+                .map(state -> state.enabled() && state.securityStamp() == principal.getSecurityStamp())
+                .orElse(false);
     }
 
     @Override
@@ -40,7 +49,7 @@ public class AccountStatusFilter extends OncePerRequestFilter {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication != null && authentication.isAuthenticated()
                 && authentication.getPrincipal() instanceof MealRelayUserDetails principal
-                && !users.findEnabledById(principal.getId()).orElse(false)) {
+                && !stillValid(principal)) {
             SecurityContextHolder.clearContext();
             HttpSession session = request.getSession(false);
             if (session != null) {

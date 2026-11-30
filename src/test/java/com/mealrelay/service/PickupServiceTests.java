@@ -837,7 +837,7 @@ class PickupServiceTests extends IntegrationTestBase {
         String text = QrTestSupport.decode(code.qrImage());
 
         assertThat(text).isEqualTo(code.link());
-        assertThat(text).matches("https://app\\.test/recipient/handover/[A-Za-z0-9_-]{43}");
+        assertThat(text).matches("https://app\\.test/recipient/handover#[A-Za-z0-9_-]{43}");
         assertThat(text).doesNotContain(onTheWay.donationTitle()).doesNotContain(volunteer.getEmail())
                 .doesNotContain(volunteer.getDisplayName()).doesNotContain(r.recipient().getEmail())
                 .doesNotContain("Test Street").doesNotContain(String.valueOf(onTheWay.id()) + "/");

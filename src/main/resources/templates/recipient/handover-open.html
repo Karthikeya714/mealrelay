@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Delivery code')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<main class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-7">
+            <h1 class="h3 mb-3">Delivery code</h1>
+            <th:block th:replace="~{fragments/layout :: flash}"></th:block>
+            <div class="alert alert-danger" role="alert" th:if="${error}" th:text="${error}"></div>
+            <p id="openStatus" role="status" aria-live="polite">Looking for the delivery code...</p>
+
+            <!-- filled in and sent by handover-open.js when the code is in the address after the "#" -->
+            <form id="autoForm" th:action="@{/recipient/handover/preview}" method="post">
+                <input type="hidden" name="code" value="">
+            </form>
+
+            <div class="panel">
+                <h2 class="h6">Paste the code or link</h2>
+                <form th:action="@{/recipient/handover/preview}" method="post" class="d-flex gap-2" data-once>
+                    <label for="code" class="visually-hidden">Delivery code or link</label>
+                    <input type="text" id="code" name="code" class="form-control" autocomplete="off"
+                           placeholder="Paste the link or code" maxlength="500" required>
+                    <button type="submit" class="btn btn-outline-success text-nowrap">Open</button>
+                </form>
+                <p class="small text-body-secondary mt-2 mb-0">
+                    You can also use <a th:href="@{/recipient/scan}">Scan delivery code</a> to read the QR code with this device's camera.
+                </p>
+            </div>
+        </div>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script th:src="@{/js/handover-open.js}"></script>
+<script th:src="@{/js/once.js}"></script>
+</body>
+</html>

@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Confirm your email')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<main class="auth-wrap py-5">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-md-7 col-lg-5">
+        <div class="auth-card">
+          <h1 class="h3 mb-1">Confirm your email address</h1>
+          <p class="text-body-secondary mb-4">Press the button to finish creating your account.</p>
+          <div class="alert alert-danger" role="alert" th:if="${error}" th:text="${error}"></div>
+          <form th:action="@{/verify-email}" method="post" data-once>
+            <div class="mb-3">
+              <label for="token" class="form-label">Code from the e-mail link</label>
+              <input type="text" class="form-control" id="token" name="token" autocomplete="off" maxlength="60" required>
+              <div class="form-text">Filled in automatically when you open the link from the e-mail.</div>
+            </div>
+            <button type="submit" class="btn btn-success w-100">Confirm my email address</button>
+          </form>
+          <hr>
+          <form th:action="@{/verify-email/resend}" method="post" class="d-flex gap-2">
+            <label for="email" class="visually-hidden">Email</label>
+            <input type="email" class="form-control form-control-sm" id="email" name="email" maxlength="254" required placeholder="Send a new link to...">
+            <button type="submit" class="btn btn-outline-secondary btn-sm text-nowrap">Send a new link</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script th:src="@{/js/fragment-token.js}"></script>
+<script th:src="@{/js/once.js}"></script>
+</body>
+</html>

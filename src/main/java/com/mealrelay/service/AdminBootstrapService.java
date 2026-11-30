@@ -37,8 +37,9 @@ public class AdminBootstrapService {
         if (users.existsByEmail(normalized)) {
             return false;
         }
-        User saved = users.saveAndFlush(
-                new User(normalized, passwordEncoder.encode(rawPassword), "Administrator", Role.ADMIN));
+        User admin = new User(normalized, passwordEncoder.encode(rawPassword), "Administrator", Role.ADMIN);
+        admin.markEmailVerified(java.time.Instant.now()); // set by whoever runs the server, so there is no mailbox to prove
+        User saved = users.saveAndFlush(admin);
         log.info("Created admin account id={}", saved.getId());
         return true;
     }

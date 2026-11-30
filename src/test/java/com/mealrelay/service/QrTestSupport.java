@@ -35,6 +35,6 @@ final class QrTestSupport {
 
     /** The token at the end of a handover link. */
     static String tokenOf(String link) {
-        return link.substring(link.lastIndexOf('/') + 1);
+        return link.substring(Math.max(link.lastIndexOf('/'), link.lastIndexOf('#')) + 1);
     }
 }

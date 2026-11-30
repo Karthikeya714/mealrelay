@@ -7,6 +7,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -65,7 +66,7 @@ class RecipientPickupControllerTests extends IntegrationTestBase {
         TestRoles.run("VOLUNTEER", () -> pickupService.markPickedUp(volunteer.getId(), view.id()));
         HandoverCode code = TestRoles.as("VOLUNTEER",
                 () -> pickupService.createHandoverCode(volunteer.getId(), view.id(), "https://app.test"));
-        return code.link().substring(code.link().lastIndexOf('/') + 1);
+        return HandoverTokens.extract(code.link());
     }
 
     private DonationStatus donationStatus() {
@@ -139,7 +140,7 @@ class RecipientPickupControllerTests extends IntegrationTestBase {
                 .andExpect(status().isForbidden());
         mockMvc.perform(post("/recipient/handover").with(signedIn(recipient)).param("token", "x"))
                 .andExpect(status().isForbidden());
-        mockMvc.perform(get("/recipient/handover/{token}", HandoverTokens.newToken()).with(signedIn(volunteer)))
+        mockMvc.perform(post("/recipient/handover/preview").with(csrf()).with(signedIn(volunteer)).param("code", HandoverTokens.newToken()))
                 .andExpect(status().isForbidden());
         mockMvc.perform(post("/recipient/handover").with(csrf()).with(signedIn(volunteer)).param("token", "x"))
                 .andExpect(status().isForbidden());
@@ -154,7 +155,7 @@ class RecipientPickupControllerTests extends IntegrationTestBase {
         reserve();
         String token = onTheWayWithCode();
 
-        mockMvc.perform(get("/recipient/handover/{token}", token).with(signedIn(recipient)))
+        mockMvc.perform(post("/recipient/handover/preview").with(csrf()).with(signedIn(recipient)).param("code", token))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Lentil soup")))
                 .andExpect(content().string(containsString(volunteer.getDisplayName())))
@@ -169,14 +170,17 @@ class RecipientPickupControllerTests extends IntegrationTestBase {
         String token = onTheWayWithCode();
         User other = saveRecipient(VerificationStatus.VERIFIED);
 
-        mockMvc.perform(get("/recipient/handover/{token}", token).with(signedIn(other)))
+        mockMvc.perform(post("/recipient/handover/preview").with(csrf()).with(signedIn(other)).param("code", token))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("not valid for your organization")))
                 .andExpect(content().string(not(containsString("Lentil soup"))));
-        for (String bad : new String[]{"nonsense", "x".repeat(43), "<img src=x onerror=alert(1)>"}) {
-            mockMvc.perform(get("/recipient/handover/{token}", bad).with(signedIn(recipient)))
-                    .andExpect(status().is2xxSuccessful())
-                    .andExpect(content().string(containsString("not valid")))
+        mockMvc.perform(post("/recipient/handover/preview").with(csrf()).with(signedIn(recipient)).param("code", "x".repeat(43)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("not valid")));
+        for (String bad : new String[]{"nonsense", "<img src=x onerror=alert(1)>"}) {
+            mockMvc.perform(post("/recipient/handover/preview").with(csrf()).with(signedIn(recipient)).param("code", bad))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(containsString("does not look like")))
                     .andExpect(content().string(not(containsString("<img src=x"))));
         }
         // an encoded slash never reaches the application: the firewall refuses it
@@ -187,7 +191,7 @@ class RecipientPickupControllerTests extends IntegrationTestBase {
 
     @Test
     void anonymousVisitorsAreAskedToSignInFirst() throws Exception {
-        mockMvc.perform(get("/recipient/handover/{token}", HandoverTokens.newToken()))
+        mockMvc.perform(get("/recipient/handover"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrlPattern("**/login"));
     }
@@ -221,7 +225,7 @@ class RecipientPickupControllerTests extends IntegrationTestBase {
         mockMvc.perform(post("/recipient/handover").with(csrf()).with(signedIn(recipient))
                         .param("token", token).param("receivedQuantity", "5"))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/recipient/handover/" + token))
+                .andExpect(redirectedUrl("/recipient/handover"))
                 .andExpect(flash().attribute("error", containsString("already used")));
     }
 
@@ -234,7 +238,7 @@ class RecipientPickupControllerTests extends IntegrationTestBase {
             mockMvc.perform(post("/recipient/handover").with(csrf()).with(signedIn(recipient))
                             .param("token", token).param("receivedQuantity", bad))
                     .andExpect(status().is3xxRedirection())
-                    .andExpect(redirectedUrl("/recipient/handover/" + token))
+                    .andExpect(redirectedUrl("/recipient/handover"))
                     .andExpect(flash().attributeExists("error"));
         }
         assertThat(donationStatus()).isEqualTo(DonationStatus.PICKED_UP);
@@ -250,7 +254,7 @@ class RecipientPickupControllerTests extends IntegrationTestBase {
         mockMvc.perform(post("/recipient/handover").with(csrf()).with(signedIn(recipient))
                         .param("token", "\"><script>alert(1)</script>").param("receivedQuantity", "1"))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/recipient/home"))
+                .andExpect(redirectedUrl("/recipient/handover"))
                 .andExpect(flash().attributeExists("error"));
     }
 
@@ -296,27 +300,43 @@ class RecipientPickupControllerTests extends IntegrationTestBase {
     }
 
     @Test
-    void aScannedLinkOpensTheHandoverPageOfThisSite() throws Exception {
+    void aScannedLinkShowsTheHandoverPageWithoutPuttingTheTokenInAnAddress() throws Exception {
         reserve();
         String token = onTheWayWithCode();
 
-        for (String scanned : new String[]{token, "https://app.test/recipient/handover/" + token,
-                "http://172.16.32.31:8080/recipient/handover/" + token + "/"}) {
+        for (String scanned : new String[]{token, "https://app.test/recipient/handover#" + token,
+                "https://app.test/recipient/handover/" + token, "http://172.16.32.31:8080/recipient/handover#" + token}) {
             mockMvc.perform(post("/recipient/scan").with(csrf()).with(signedIn(recipient)).param("code", scanned))
-                    .andExpect(status().is3xxRedirection())
-                    .andExpect(redirectedUrl("/recipient/handover/" + token));
+                    .andExpect(status().isOk())
+                    .andExpect(header().doesNotExist("Location"))
+                    .andExpect(content().string(containsString("Lentil soup")));
         }
     }
 
     @Test
-    void aLinkToAnotherWebsiteIsNeverFollowed() throws Exception {
+    void theQrLinkHoldsTheTokenAfterAHashAndTheLandingPageReadsItWithAScript() throws Exception {
         reserve();
-        String token = HandoverTokens.newToken();
+        PickupView view = accepted();
+        TestRoles.run("VOLUNTEER", () -> pickupService.markPickedUp(volunteer.getId(), view.id()));
+        HandoverCode code = TestRoles.as("VOLUNTEER",
+                () -> pickupService.createHandoverCode(volunteer.getId(), view.id(), "https://app.test"));
 
-        mockMvc.perform(post("/recipient/scan").with(csrf()).with(signedIn(recipient))
-                        .param("code", "https://evil.example/recipient/handover/" + token))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/recipient/handover/" + token));
+        assertThat(code.link()).startsWith("https://app.test/recipient/handover#").doesNotContain("/recipient/handover/");
+        mockMvc.perform(get("/recipient/handover").with(signedIn(recipient)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("id=\"autoForm\"")))
+                .andExpect(content().string(containsString("/js/handover-open.js")));
+        mockMvc.perform(get("/recipient/handover").with(signedIn(volunteer))).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void theOldAddressWithTheTokenInThePathIsGone() throws Exception {
+        reserve();
+        String token = onTheWayWithCode();
+
+        int status = mockMvc.perform(get("/recipient/handover/" + token).with(signedIn(recipient))).andReturn().getResponse().getStatus();
+
+        assertThat(status).isBetween(400, 499);
     }
 
     @Test

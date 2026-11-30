@@ -99,25 +99,46 @@ public class RecipientPickupController {
     }
 
     /**
-     * Takes a scanned or pasted code (a link or the bare token) and opens the handover page for it. Only the
-     * token is taken from the text, and the redirect is always to this site, so a link to somewhere else is never
-     * followed.
+     * Takes a scanned or pasted code (a link or the bare token) and shows the handover page for it. The token travels
+     * in the request body and the answer is the page itself (not a redirect), so it is never part of an address that
+     * a proxy or the browser history would keep. Only the token is taken from the text, so a link to another website
+     * is never followed.
      */
     @PostMapping("/scan")
-    public String scan(@RequestParam(required = false) String code, RedirectAttributes redirect) {
+    public String scan(@AuthenticationPrincipal MealRelayUserDetails user, @RequestParam(required = false) String code,
+                       Model model, RedirectAttributes redirect) {
         String token = HandoverTokens.extract(code);
         if (token == null) {
             redirect.addFlashAttribute("error",
                     "That does not look like a MealRelay delivery code. Scan the volunteer's QR code or paste the link under it.");
             return "redirect:/recipient/scan";
         }
-        return "redirect:/recipient/handover/" + token;
+        return showHandover(user, token, model);
     }
 
-    /** Where a scanned QR code lands. Shows what is being handed over; nothing changes until the form is sent. */
-    @GetMapping("/handover/{token}")
-    public String handover(@AuthenticationPrincipal MealRelayUserDetails user, @PathVariable String token,
-                           Model model) {
+    /**
+     * Where the volunteer's QR code lands ({@code /recipient/handover#<token>}). The token is after the "#", so the
+     * browser does not send it here; a small script on the page reads it and sends it to {@link #preview} in a form.
+     */
+    @GetMapping("/handover")
+    public String handoverOpen() {
+        return "recipient/handover-open";
+    }
+
+    /** The same preview for a code typed or pasted on the landing page (the token is in the request body). */
+    @PostMapping("/handover/preview")
+    public String preview(@AuthenticationPrincipal MealRelayUserDetails user, @RequestParam(required = false) String code,
+                          Model model) {
+        String token = HandoverTokens.extract(code);
+        if (token == null) {
+            model.addAttribute("error", "That does not look like a MealRelay delivery code.");
+            return "recipient/handover-open";
+        }
+        return showHandover(user, token, model);
+    }
+
+    /** Shows what is being handed over; nothing changes until the confirmation form is sent. */
+    private String showHandover(MealRelayUserDetails user, String token, Model model) {
         try {
             model.addAttribute("preview", pickupService.previewHandover(user.getId(), token));
             model.addAttribute("token", token);
@@ -137,8 +158,8 @@ public class RecipientPickupController {
             return "redirect:/recipient/reservations/" + done.reservationId();
         } catch (PickupConflictException e) {
             redirect.addFlashAttribute("error", e.getMessage());
-            // only a well-formed token is put back into the address
-            return HandoverTokens.hasValidShape(token) ? "redirect:/recipient/handover/" + token : "redirect:/recipient/home";
+            // the token is not put back into an address; the person scans or pastes the code again if it is still valid
+            return "redirect:/recipient/handover";
         }
     }
 

@@ -64,6 +64,31 @@ public class User extends BaseEntity {
     @JoinColumn(name = "suspended_by_user_id")
     private User suspendedBy;
 
+    /** When the person proved they own the address. Null: not verified yet, so the account cannot sign in. */
+    @Column(name = "email_verified_at")
+    private Instant emailVerifiedAt;
+
+    /** Raised when the password is reset; a session started under an older value is signed out. */
+    @Column(name = "security_stamp", nullable = false)
+    private long securityStamp;
+
+    @Column(name = "mfa_enabled", nullable = false)
+    private boolean mfaEnabled;
+
+    /** The authenticator secret, encrypted by the application. While MFA is not enabled it is a pending enrollment. */
+    @Column(name = "mfa_secret", length = 255)
+    private String mfaSecret;
+
+    /** The 30-second step of the last accepted code, so a code cannot be used twice. */
+    @Column(name = "mfa_last_step")
+    private Long mfaLastStep;
+
+    @Column(name = "mfa_failed_attempts", nullable = false)
+    private int mfaFailedAttempts;
+
+    @Column(name = "mfa_locked_until")
+    private Instant mfaLockedUntil;
+
     protected User() {
     }
 
@@ -125,6 +150,94 @@ public class User extends BaseEntity {
 
     public User getSuspendedBy() {
         return suspendedBy;
+    }
+
+    public boolean isEmailVerified() {
+        return emailVerifiedAt != null;
+    }
+
+    public Instant getEmailVerifiedAt() {
+        return emailVerifiedAt;
+    }
+
+    public void markEmailVerified(Instant at) {
+        if (this.emailVerifiedAt == null) {
+            this.emailVerifiedAt = at;
+        }
+    }
+
+    public long getSecurityStamp() {
+        return securityStamp;
+    }
+
+    /** Sets a new password hash and signs out every other session of this person. */
+    public void changePassword(String newHash) {
+        this.passwordHash = newHash;
+        this.securityStamp++;
+        this.mfaFailedAttempts = 0;
+        this.mfaLockedUntil = null;
+    }
+
+    public boolean isMfaEnabled() {
+        return mfaEnabled;
+    }
+
+    public String getMfaSecret() {
+        return mfaSecret;
+    }
+
+    public Long getMfaLastStep() {
+        return mfaLastStep;
+    }
+
+    public int getMfaFailedAttempts() {
+        return mfaFailedAttempts;
+    }
+
+    public Instant getMfaLockedUntil() {
+        return mfaLockedUntil;
+    }
+
+    /** Stores a not yet confirmed authenticator secret (already encrypted). MFA stays off until it is confirmed. */
+    public void startMfaEnrollment(String encryptedSecret) {
+        this.mfaSecret = encryptedSecret;
+        this.mfaEnabled = false;
+        this.mfaLastStep = null;
+    }
+
+    public void enableMfa(long acceptedStep) {
+        this.mfaEnabled = true;
+        this.mfaLastStep = acceptedStep;
+        this.mfaFailedAttempts = 0;
+        this.mfaLockedUntil = null;
+    }
+
+    public void disableMfa() {
+        this.mfaEnabled = false;
+        this.mfaSecret = null;
+        this.mfaLastStep = null;
+        this.mfaFailedAttempts = 0;
+        this.mfaLockedUntil = null;
+    }
+
+    public void acceptMfaStep(long step) {
+        this.mfaLastStep = step;
+        this.mfaFailedAttempts = 0;
+        this.mfaLockedUntil = null;
+    }
+
+    public void clearMfaFailures() {
+        this.mfaFailedAttempts = 0;
+        this.mfaLockedUntil = null;
+    }
+
+    /** Counts a wrong code; at {@code maxAttempts} the second step is locked until {@code lockUntil}. */
+    public void recordMfaFailure(int maxAttempts, Instant lockUntil) {
+        this.mfaFailedAttempts++;
+        if (this.mfaFailedAttempts >= maxAttempts) {
+            this.mfaLockedUntil = lockUntil;
+            this.mfaFailedAttempts = 0;
+        }
     }
 
     /** Stops the account from signing in and records who did it, when and why. */

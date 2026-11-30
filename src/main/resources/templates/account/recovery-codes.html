@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Recovery codes')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<main class="container py-5">
+    <div class="row justify-content-center"><div class="col-lg-6">
+        <h1 class="h3 mb-3" th:text="${title}">Recovery codes</h1>
+        <div class="alert alert-warning" role="alert">
+            Save these codes somewhere safe <strong>now</strong>. They are shown only this once. Each works once, if you lose your
+            authenticator. Anyone who has them can sign in without your phone.
+        </div>
+        <ul class="list-group mb-3">
+            <li class="list-group-item font-monospace" th:each="c : ${recoveryCodes}" th:text="${c}">xxxxx-xxxxx</li>
+        </ul>
+        <a class="btn btn-success" th:href="@{/account/security}">I have saved them</a>
+    </div></div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

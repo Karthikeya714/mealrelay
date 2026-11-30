@@ -21,9 +21,13 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     List<User> findByRoleAndEnabledTrue(com.mealrelay.entity.Role role);
 
-    /** Whether the account may still be used; empty if the account no longer exists. */
-    @Query("select u.enabled from User u where u.id = :id")
-    Optional<Boolean> findEnabledById(@Param("id") Long id);
+    /** What a signed-in session is checked against on every request. */
+    record AccountState(boolean enabled, long securityStamp) {
+    }
+
+    /** Whether the account may still be used, and its security stamp; empty if the account no longer exists. */
+    @Query("select new com.mealrelay.repository.UserRepository$AccountState(u.enabled, u.securityStamp) from User u where u.id = :id")
+    Optional<AccountState> findAccountStateById(@Param("id") Long id);
 
     /**
      * Accounts for the administrator's list. {@code search} is a lowercase fragment of the email or name, or an empty

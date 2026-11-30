@@ -23,8 +23,34 @@
                 You have been signed out.
             </div>
             <div class="alert alert-success" role="status" th:if="${param.registered}">
-                Account created. Please sign in. Recipient organizations must be verified by an administrator
-                before they can accept donations.
+                Account created. We sent a link to your e-mail address: open it to confirm the address, then sign in.
+                Recipient organizations must also be verified by an administrator before they can accept donations.
+            </div>
+            <div class="alert alert-success" role="status" th:if="${param.verified}">
+                Your e-mail address is confirmed. You can sign in now.
+            </div>
+            <div class="alert alert-success" role="status" th:if="${param.reset}">
+                Your password was changed. Sign in with the new password. You were signed out on all other devices.
+            </div>
+            <div class="alert alert-info" role="status" th:if="${param.resetRequested}">
+                If an account exists for that address, we sent a link to choose a new password. It works once and expires soon.
+            </div>
+            <div class="alert alert-info" role="status" th:if="${param.verificationSent}">
+                If that address has an account that is not confirmed yet, we sent a new confirmation link.
+            </div>
+            <div class="alert alert-warning" role="alert" th:if="${param.mfaLocked}">
+                Too many wrong codes. Sign in again later.
+            </div>
+            <div class="alert alert-warning" role="alert" th:if="${param.mfaExpired}">
+                The sign-in took too long. Please sign in again.
+            </div>
+            <div class="alert alert-warning" role="alert" th:if="${param.unverified}">
+                Your password is right, but your e-mail address is not confirmed yet. Open the link we sent you, or ask for a new one:
+                <form th:action="@{/verify-email/resend}" method="post" class="d-flex gap-2 mt-2">
+                    <label for="resendEmail" class="visually-hidden">Email</label>
+                    <input type="email" class="form-control form-control-sm" id="resendEmail" name="email" required placeholder="Your email">
+                    <button type="submit" class="btn btn-outline-dark btn-sm text-nowrap">Send a new link</button>
+                </form>
             </div>
 
             <form th:action="@{/login}" method="post" novalidate>
@@ -39,7 +65,8 @@
                 </div>
                 <button type="submit" class="btn btn-success w-100">Sign in</button>
             </form>
-            <p class="mt-3 small mb-0">No account yet? <a th:href="@{/register}">Register</a></p>
+            <p class="mt-3 small mb-1"><a th:href="@{/forgot-password}">Forgot your password?</a></p>
+            <p class="small mb-0">No account yet? <a th:href="@{/register}">Register</a></p>
           </div>
         </div>
     </div>
@@ -48,5 +75,6 @@
 
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 <th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script th:src="@{/js/stash-code.js}"></script>
 </body>
 </html>

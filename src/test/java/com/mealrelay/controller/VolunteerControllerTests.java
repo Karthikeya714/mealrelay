@@ -181,7 +181,7 @@ class VolunteerControllerTests extends IntegrationTestBase {
         mockMvc.perform(get("/volunteer/assignments/{id}", id).with(signedIn(volunteer)).flashAttrs(made.getFlashMap()))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("data:image/png;base64,")))
-                .andExpect(content().string(containsString("/recipient/handover/")))
+                .andExpect(content().string(containsString("/recipient/handover#")))
                 .andExpect(content().string(containsString("works once")));
         // reloading the page does not show the code again
         mockMvc.perform(get("/volunteer/assignments/{id}", id).with(signedIn(volunteer)))

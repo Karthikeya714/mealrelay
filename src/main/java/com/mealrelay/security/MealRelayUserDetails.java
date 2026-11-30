@@ -24,10 +24,22 @@ public class MealRelayUserDetails implements UserDetails, CredentialsContainer {
     private final Role role;
     private final Long organizationId;
     private final boolean enabled;
+    private final boolean emailVerified;
+    private final boolean mfaEnabled;
+    private final long securityStamp;
     private String passwordHash;
 
     public MealRelayUserDetails(Long id, String email, String passwordHash, String displayName,
                                 Role role, Long organizationId, boolean enabled) {
+        this(id, email, passwordHash, displayName, role, organizationId, enabled, true, false, 0);
+    }
+
+    public MealRelayUserDetails(Long id, String email, String passwordHash, String displayName,
+                                Role role, Long organizationId, boolean enabled, boolean emailVerified,
+                                boolean mfaEnabled, long securityStamp) {
+        this.emailVerified = emailVerified;
+        this.mfaEnabled = mfaEnabled;
+        this.securityStamp = securityStamp;
         this.id = id;
         this.email = email;
         this.passwordHash = passwordHash;
@@ -40,11 +52,26 @@ public class MealRelayUserDetails implements UserDetails, CredentialsContainer {
     public static MealRelayUserDetails from(User user) {
         Long organizationId = user.getOrganization() == null ? null : user.getOrganization().getId();
         return new MealRelayUserDetails(user.getId(), user.getEmail(), user.getPasswordHash(),
-                user.getDisplayName(), user.getRole(), organizationId, user.isEnabled());
+                user.getDisplayName(), user.getRole(), organizationId, user.isEnabled(), user.isEmailVerified(),
+                user.isMfaEnabled(), user.getSecurityStamp());
     }
 
     public Long getId() {
         return id;
+    }
+
+    public boolean isEmailVerified() {
+        return emailVerified;
+    }
+
+    /** True if this person must also give an authenticator code before the sign-in is complete. */
+    public boolean isMfaEnabled() {
+        return mfaEnabled;
+    }
+
+    /** The user's security stamp when the session started; a password reset makes it out of date. */
+    public long getSecurityStamp() {
+        return securityStamp;
     }
 
     public String getDisplayName() {

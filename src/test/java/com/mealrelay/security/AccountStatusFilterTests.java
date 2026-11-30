@@ -56,7 +56,7 @@ class AccountStatusFilterTests {
     @Test
     void anActiveAccountPassesThrough() throws Exception {
         signIn(5);
-        when(users.findEnabledById(5L)).thenReturn(Optional.of(true));
+        when(users.findAccountStateById(5L)).thenReturn(Optional.of(new UserRepository.AccountState(true, 0)));
 
         filter.doFilter(request, response, chain);
 
@@ -68,7 +68,7 @@ class AccountStatusFilterTests {
     @Test
     void aSuspendedAccountIsSignedOutAndSentToTheLoginPage() throws Exception {
         signIn(5);
-        when(users.findEnabledById(5L)).thenReturn(Optional.of(false));
+        when(users.findAccountStateById(5L)).thenReturn(Optional.of(new UserRepository.AccountState(false, 0)));
 
         filter.doFilter(request, response, chain);
 
@@ -79,9 +79,21 @@ class AccountStatusFilterTests {
     }
 
     @Test
+    void aPasswordResetSinceTheSessionStartedSignsThePersonOut() throws Exception {
+        signIn(5); // the session started with security stamp 0
+        when(users.findAccountStateById(5L)).thenReturn(Optional.of(new UserRepository.AccountState(true, 1)));
+
+        filter.doFilter(request, response, chain);
+
+        verify(chain, never()).doFilter(any(), any());
+        assertThat(response.getRedirectedUrl()).isEqualTo("/login?suspended");
+        assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
+    }
+
+    @Test
     void aDeletedAccountIsTreatedLikeASuspendedOne() throws Exception {
         signIn(6);
-        when(users.findEnabledById(6L)).thenReturn(Optional.empty());
+        when(users.findAccountStateById(6L)).thenReturn(Optional.empty());
 
         filter.doFilter(request, response, chain);
 
@@ -94,7 +106,7 @@ class AccountStatusFilterTests {
         filter.doFilter(request, response, chain);
 
         verify(chain).doFilter(request, response);
-        verify(users, never()).findEnabledById(any());
+        verify(users, never()).findAccountStateById(any());
     }
 
     @Test
@@ -104,7 +116,7 @@ class AccountStatusFilterTests {
         filter.doFilter(request, response, chain);
 
         verify(chain).doFilter(request, response);
-        verify(users, never()).findEnabledById(any());
+        verify(users, never()).findAccountStateById(any());
     }
 
     @Test
@@ -115,6 +127,6 @@ class AccountStatusFilterTests {
             asset.setServletPath(path);
             filter.doFilter(asset, new MockHttpServletResponse(), chain);
         }
-        verify(users, never()).findEnabledById(any());
+        verify(users, never()).findAccountStateById(any());
     }
 }

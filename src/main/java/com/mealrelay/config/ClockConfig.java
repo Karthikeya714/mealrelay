@@ -10,7 +10,7 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 @EnableConfigurationProperties({AppProperties.class, MatchingProperties.class, ReservationProperties.class,
         GeocodingProperties.class, PickupProperties.class, SchedulingProperties.class,
-        TrackingProperties.class})
+        TrackingProperties.class, AccountSecurityProperties.class, MailProperties.class})
 public class ClockConfig {
 
     @Bean

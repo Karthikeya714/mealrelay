@@ -86,8 +86,8 @@ class OwnershipAccessTests extends NotificationTestBase {
 
         // a code scanned by another organization looks exactly like an invalid code: no title, no volunteer, nothing to confirm
         User outsider = saveRecipient(VerificationStatus.VERIFIED);
-        String preview = mockMvc.perform(get("/recipient/handover/" + token).with(signedIn(outsider))).andReturn().getResponse().getContentAsString();
-        String unknown = mockMvc.perform(get("/recipient/handover/" + HandoverTokens.newToken()).with(signedIn(outsider))).andReturn().getResponse().getContentAsString();
+        String preview = mockMvc.perform(post("/recipient/handover/preview").with(csrf()).with(signedIn(outsider)).param("code", token)).andReturn().getResponse().getContentAsString();
+        String unknown = mockMvc.perform(post("/recipient/handover/preview").with(csrf()).with(signedIn(outsider)).param("code", HandoverTokens.newToken())).andReturn().getResponse().getContentAsString();
         assertThat(preview).doesNotContain(donationRepository.findById(r.donationId()).orElseThrow().getTitle())
                 .doesNotContain(volunteer.getDisplayName()).doesNotContain("name=\"receivedQuantity\"");
         assertThat(strip(preview)).as("same answer as for an unknown code").isEqualTo(strip(unknown));

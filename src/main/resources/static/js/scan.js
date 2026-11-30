@@ -18,7 +18,7 @@
   var form = document.getElementById('scanForm');
   var input = document.getElementById('code');
 
-  var DELIVERY_CODE = /\/recipient\/handover\/[A-Za-z0-9_-]{43}|^[A-Za-z0-9_-]{43}$/;
+  var DELIVERY_CODE = /\/recipient\/handover[\/#][A-Za-z0-9_-]{43}|^[A-Za-z0-9_-]{43}$/;
   var SCAN_EVERY_MS = 150;
 
   var stream = null;

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Account security')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<main class="container py-5">
+    <div class="row justify-content-center"><div class="col-lg-7">
+        <h1 class="h3 mb-1">Account security</h1>
+        <p class="text-body-secondary">Signed in as <strong th:text="${email}">email</strong>.</p>
+        <th:block th:replace="~{fragments/layout :: flash}"></th:block>
+
+        <div class="panel mb-4">
+            <h2 class="h5">Two-factor sign-in</h2>
+            <p class="small text-body-secondary">After your password, you also type a 6-digit code from an authenticator app on your phone
+                (Google Authenticator, Microsoft Authenticator, Authy, and others). A stolen or guessed password alone is then not enough.</p>
+
+            <div class="alert alert-secondary" th:if="${!mfaAvailable}">
+                Two-factor sign-in is not set up on this server (no encryption key is configured), so it cannot be turned on.
+            </div>
+
+            <div th:if="${mfaAvailable and !mfaOn}">
+                <p><span class="badge text-bg-secondary">Off</span></p>
+                <form th:action="@{/account/security/mfa/start}" method="post" data-once>
+                    <button type="submit" class="btn btn-success">Turn on</button>
+                </form>
+            </div>
+
+            <div th:if="${mfaAvailable and mfaOn}">
+                <p><span class="badge text-bg-success">On</span>
+                    <span class="small text-body-secondary ms-2"><span th:text="${recoveryLeft}">8</span> recovery code(s) left</span></p>
+
+                <form th:action="@{/account/security/mfa/recovery-codes}" method="post" class="mb-3">
+                    <label for="codeNew" class="form-label small">Get new recovery codes (the old ones stop working). Enter a current code:</label>
+                    <div class="d-flex gap-2">
+                        <input type="text" id="codeNew" name="code" class="form-control form-control-sm" inputmode="numeric" autocomplete="one-time-code" required>
+                        <button type="submit" class="btn btn-outline-secondary btn-sm text-nowrap">New recovery codes</button>
+                    </div>
+                </form>
+
+                <form th:action="@{/account/security/mfa/disable}" method="post">
+                    <label class="form-label small">Turn off two-factor sign-in. Enter your password and a current code:</label>
+                    <div class="row g-2">
+                        <div class="col-md-5"><input type="password" name="password" class="form-control form-control-sm" placeholder="Password" autocomplete="current-password" required aria-label="Password"></div>
+                        <div class="col-md-4"><input type="text" name="code" class="form-control form-control-sm" placeholder="Code" inputmode="numeric" autocomplete="one-time-code" required aria-label="Code"></div>
+                        <div class="col-md-3"><button type="submit" class="btn btn-outline-danger btn-sm w-100">Turn off</button></div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div></div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script th:src="@{/js/once.js}"></script>
+</body>
+</html>
