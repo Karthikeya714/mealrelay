@@ -4,7 +4,7 @@ MealRelay is a food-surplus rescue platform. It helps food donors coordinate wit
 organizations and volunteers so suitable surplus food is collected and distributed safely before its
 pickup deadline.
 
-> **Status: Phase 8.5 (live delivery tracking) on top of Phase 8 (impact analytics and administration).** Recipients can follow a volunteer who chooses to share their location, with a road or rough arrival estimate; see [docs/tracking.md](docs/tracking.md).
+> **Status: Phase 9 (testing, security and hardening review; see [docs/security-and-testing.md](docs/security-and-testing.md)), on top of Phase 8.5 (live delivery tracking) on top of Phase 8 (impact analytics and administration).** Recipients can follow a volunteer who chooses to share their location, with a road or rough arrival estimate; see [docs/tracking.md](docs/tracking.md).
 >
 > Phase 8 (impact analytics and administration): Administrators get a dashboard of confirmed deliveries (per unit, no estimates), organization and account suspension, complaint review and an audit log; see [docs/analytics.md](docs/analytics.md). Earlier: Phase 7 (notifications and automatic expiry). Users can register, sign in and sign out;
 > administrators verify recipient organizations; donors create, edit, publish and cancel surplus-food
@@ -259,7 +259,7 @@ PostgreSQL) is used instead.
 
 0 setup (done) - 1 domain model (done) - 2 authentication and verification (done) - 3 donation management (done) -
 4 matching (done) - 5 reservations and concurrency (done) - 6 pickup and delivery (done) -
-7 notifications and expiry (done) - 8 analytics and admin (this) - 9 hardening - 10 release.
+7 notifications and expiry (done) - 8 analytics and admin (done) - 9 hardening (this) - 10 release.
 Details and acceptance criteria are in the plan file.
 
 ## Known limitations (Phase 7)
@@ -332,3 +332,13 @@ Details and acceptance criteria are in the plan file.
 - The arrival time is an estimate without traffic. If the public OSRM demo server cannot be reached, a rough straight-line estimate is shown and labelled as rough.
 - Map tiles come from OpenStreetMap's public servers (light use only); the volunteer's and organization's coordinates go to the OSRM server for routing.
 - Not tried with a moving phone or looked at in a browser by a person; tests use fake positions and a stub routing server.
+
+## Known limitations (Phase 9)
+
+Full details, the test report and the findings are in [docs/security-and-testing.md](docs/security-and-testing.md).
+
+- There is no sign-in attempt limit or rate limiting, no password reset, no e-mail verification and no multi-factor sign-in.
+- The one-time handover token is part of a URL, so proxy access logs must be treated as sensitive. Never enable `org.hibernate` or Spring web/security debug logging in production (it prints password hashes and URLs).
+- Two advisories on `spring-webmvc` 6.2.19 are fixed only in Spring Framework 7; they concern features this application does not use. Re-check when upgrading Spring Boot.
+- Not tested: Testcontainers (no container engine here), a browser end-to-end run, load, a penetration test, real phones, real e-mail.
+- Coverage is 96.6 % of instructions (JaCoCo report in `target/site/jacoco` after `./mvnw verify`).
