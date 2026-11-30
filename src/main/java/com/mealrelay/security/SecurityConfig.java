@@ -1,5 +1,7 @@
 package com.mealrelay.security;
 
+import com.mealrelay.repository.UserRepository;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -7,6 +9,7 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 
 /**
@@ -33,7 +36,9 @@ public class SecurityConfig {
     }
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    SecurityFilterChain securityFilterChain(HttpSecurity http, ObjectProvider<UserRepository> users) throws Exception {
+        // a suspended person is signed out on their next request (skipped in slices that have no database)
+        users.ifAvailable(repository -> http.addFilterAfter(new AccountStatusFilter(repository), AnonymousAuthenticationFilter.class));
         http
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/", "/health", "/login", "/register", "/error",
@@ -42,6 +47,8 @@ public class SecurityConfig {
                         .requestMatchers("/donor/**").hasRole("DONOR")
                         .requestMatchers("/recipient/**").hasRole("RECIPIENT")
                         .requestMatchers("/volunteer/**").hasRole("VOLUNTEER")
+                        // complaints and a person's own history are for the people who take part, not administrators
+                        .requestMatchers("/complaints/**", "/activity/**").hasAnyRole("DONOR", "RECIPIENT", "VOLUNTEER")
                         .anyRequest().authenticated())
                 .formLogin(form -> form
                         .loginPage("/login")

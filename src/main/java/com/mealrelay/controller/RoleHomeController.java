@@ -22,9 +22,4 @@ public class RoleHomeController {
             case ADMIN -> "redirect:/admin/home";
         };
     }
-
-    @GetMapping("/admin/home")
-    public String adminHome() {
-        return "admin/home";
-    }
 }

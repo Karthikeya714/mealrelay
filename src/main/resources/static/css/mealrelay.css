@@ -513,3 +513,7 @@ a.stat-card:hover {
 /* the bell is always visible, so give it a comfortable size */
 .mr-bell { padding: .3rem .6rem; line-height: 1.4; }
 .mr-bell-icon { font-size: 1.1rem; }
+
+/* administration tables */
+.mr-actions-col { min-width: 16rem; }
+.mr-prewrap { white-space: pre-wrap; }

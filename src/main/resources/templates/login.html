@@ -15,6 +15,10 @@
             <div class="alert alert-danger" role="alert" th:if="${param.error}">
                 Sign-in failed. Check your email and password and try again.
             </div>
+            <div class="alert alert-warning" role="alert" th:if="${param.suspended}">
+                This account has been suspended by an administrator, so you were signed out.
+                Contact the MealRelay administrators if you think this is a mistake.
+            </div>
             <div class="alert alert-success" role="status" th:if="${param.logout}">
                 You have been signed out.
             </div>

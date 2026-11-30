@@ -49,6 +49,11 @@ public class Organization extends BaseEntity {
     @JoinColumn(name = "verified_by_user_id")
     private User verifiedBy;
 
+    /** The administrator's reason for the latest rejection or suspension, shown to the organization's users. */
+    @Size(max = 500)
+    @Column(name = "status_reason", length = 500)
+    private String statusReason;
+
     @NotBlank
     @Size(max = 200)
     @Column(name = "address_line", nullable = false, length = 200)
@@ -136,6 +141,16 @@ public class Organization extends BaseEntity {
         this.verificationStatus = status;
         this.verifiedBy = admin;
         this.verifiedAt = at;
+    }
+
+    /** As {@link #markVerification}, and records why (for a rejection or a suspension) or clears the reason. */
+    public void markVerification(VerificationStatus status, User admin, Instant at, String reason) {
+        markVerification(status, admin, at);
+        this.statusReason = reason;
+    }
+
+    public String getStatusReason() {
+        return statusReason;
     }
 
     public String getAddressLine() {

@@ -7,25 +7,149 @@
 <header class="dash-hero">
     <div class="container">
         <span class="role-pill">&#128737; Administrator</span>
-        <h1 class="h2">Administration</h1>
-        <p class="dash-sub">Signed in as <span sec:authentication="principal.displayName">Admin</span>.</p>
+        <h1 class="h2">Impact and administration</h1>
+        <p class="dash-sub">Signed in as <span sec:authentication="principal.displayName">Admin</span>.
+            Dates are in <span th:text="${timeZone}">Asia/Kolkata</span>.</p>
     </div>
 </header>
 
 <main class="container dash-body">
+    <th:block th:replace="~{fragments/layout :: flash}"></th:block>
+
+    <form method="get" th:action="@{/admin/home}" class="card card-body mb-4">
+        <div class="row g-2 align-items-end">
+            <div class="col-6 col-md-2"><label class="form-label small" for="from">From</label>
+                <input class="form-control form-control-sm" type="date" id="from" name="from" th:value="${filter.from}"></div>
+            <div class="col-6 col-md-2"><label class="form-label small" for="to">To</label>
+                <input class="form-control form-control-sm" type="date" id="to" name="to" th:value="${filter.to}"></div>
+            <div class="col-6 col-md-2"><label class="form-label small" for="status">Donation status</label>
+                <select class="form-select form-select-sm" id="status" name="status">
+                    <option value="">Any</option>
+                    <option th:each="s : ${statuses}" th:value="${s.name()}" th:text="${s.label}"
+                            th:selected="${filter.status == s}">Status</option>
+                </select></div>
+            <div class="col-6 col-md-2"><label class="form-label small" for="city">City</label>
+                <input class="form-control form-control-sm" id="city" name="city" maxlength="100" th:value="${filter.city}"></div>
+            <div class="col-6 col-md-2"><label class="form-label small" for="unit">Chart unit</label>
+                <select class="form-select form-select-sm" id="unit" name="unit">
+                    <option th:each="u : ${units}" th:value="${u.name()}" th:text="${u.label}"
+                            th:selected="${filter.chartUnit == u}">kg</option>
+                </select></div>
+            <div class="col-6 col-md-2"><label class="form-label small" for="donor">Donor</label>
+                <input class="form-control form-control-sm" id="donor" name="donor" maxlength="100" th:value="${filter.donorText}"></div>
+            <div class="col-6 col-md-3"><label class="form-label small" for="recipient">Recipient organization</label>
+                <input class="form-control form-control-sm" id="recipient" name="recipient" maxlength="100" th:value="${filter.recipientText}"></div>
+            <div class="col-6 col-md-3"><label class="form-label small" for="volunteer">Volunteer</label>
+                <input class="form-control form-control-sm" id="volunteer" name="volunteer" maxlength="100" th:value="${filter.volunteerText}"></div>
+            <div class="col-12 col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-success btn-sm">Apply filters</button>
+                <a class="btn btn-outline-secondary btn-sm" th:href="@{/admin/home}">Clear</a>
+            </div>
+        </div>
+        <div class="small text-body-secondary mt-2">
+            Donations are counted by the day they were created; deliveries by the day the receiving organization confirmed them.
+            Donor, recipient and volunteer match part of a name or email.
+        </div>
+    </form>
+    <div class="alert alert-danger" role="alert" th:if="${error}" th:text="${error}"></div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3"><div class="card h-100"><div class="card-body">
+            <div class="small text-body-secondary">Donations</div>
+            <div class="h3 mb-0" th:text="${dashboard.donations}">0</div>
+            <div class="small text-body-secondary">Published (drafts and cancelled excluded).</div></div></div></div>
+        <div class="col-6 col-md-3"><div class="card h-100"><div class="card-body">
+            <div class="small text-body-secondary">Completed deliveries</div>
+            <div class="h3 mb-0" th:text="${dashboard.delivered.completedDeliveries}">0</div>
+            <div class="small text-body-secondary">Each donation counted once.</div></div></div></div>
+        <div class="col-6 col-md-3"><div class="card h-100"><div class="card-body">
+            <div class="small text-body-secondary">Failed pickup attempts</div>
+            <div class="h3 mb-0" th:text="${dashboard.failedPickupAttempts}">0</div>
+            <div class="small text-body-secondary">On <span th:text="${dashboard.donationsWithFailedPickups}">0</span> donation(s).</div></div></div></div>
+        <div class="col-6 col-md-3"><div class="card h-100"><div class="card-body">
+            <div class="small text-body-secondary">Pending verifications</div>
+            <div class="h3 mb-0" th:text="${dashboard.pendingOrganizations}">0</div>
+            <a class="small" th:href="@{/admin/organizations}">Review</a></div></div></div>
+    </div>
+
+    <h2 class="h5">Quantities, by stage</h2>
+    <p class="small text-body-secondary">
+        Quantities are shown per unit and are never added across units. Only the green box is a confirmed delivery;
+        the others are what donors listed or the current state of a donation, not measured outcomes.
+    </p>
+    <div th:replace="~{fragments/analytics :: ladder(${dashboard.listed}, ${dashboard.reserved}, ${dashboard.collected}, ${dashboard.delivered})}"></div>
+    <p class="small text-body-secondary mt-2" th:if="${!#lists.isEmpty(dashboard.delivered.received)}">
+        For these confirmed deliveries donors had listed
+        <span th:replace="~{fragments/analytics :: qty(${dashboard.delivered.listedForThese})}"></span>;
+        the receiving organizations confirmed the amounts above.
+    </p>
+
+    <div class="row g-3 mt-2">
+        <div class="col-lg-5">
+            <div class="card h-100"><div class="card-body">
+                <h2 class="h6">Donations by status</h2>
+                <canvas id="statusChart" height="220" role="img" aria-label="Donations by status"></canvas>
+                <table class="table table-sm mt-3 mb-0">
+                    <thead><tr><th>Status</th><th class="text-end">Donations</th><th>Listed</th></tr></thead>
+                    <tbody>
+                    <tr th:each="r : ${dashboard.byStatus}">
+                        <td th:text="${r.status.label}">Available</td>
+                        <td class="text-end" th:text="${r.donations}">0</td>
+                        <td><span th:replace="~{fragments/analytics :: qty(${r.listed})}"></span></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div></div>
+        </div>
+        <div class="col-lg-7">
+            <div class="card h-100"><div class="card-body">
+                <h2 class="h6">Confirmed deliveries per day (<span th:text="${filter.chartUnit.label}">kg</span>)</h2>
+                <canvas id="dailyChart" height="220" role="img" aria-label="Confirmed delivered quantity per day"></canvas>
+                <p class="small text-body-secondary mt-2 mb-0" th:if="${#lists.isEmpty(dashboard.deliveredPerDay)}">
+                    No confirmed deliveries in this period.</p>
+                <a class="small" th:href="@{/admin/deliveries(from=${filter.from},to=${filter.to},status=${filter.status},city=${filter.city},donor=${filter.donorText},recipient=${filter.recipientText},volunteer=${filter.volunteerText})}">
+                    See every confirmed delivery</a>
+            </div></div>
+        </div>
+    </div>
+
+    <h2 class="h5 mt-4">Administration</h2>
     <div class="row g-3">
-        <div class="col-md-6">
+        <div class="col-md-6 col-lg-3">
             <a class="card action-card text-decoration-none" th:href="@{/admin/organizations}">
                 <span class="action-icon" aria-hidden="true">&#9989;</span>
-                <span>
-                    <span class="action-title d-block">Review organizations awaiting verification</span>
-                    <span class="action-text">Only verified organizations can reserve donations.</span>
-                </span>
+                <span><span class="action-title d-block">Organizations</span>
+                    <span class="action-text"><span th:text="${dashboard.pendingOrganizations}">0</span> pending,
+                        <span th:text="${dashboard.suspendedOrganizations}">0</span> suspended.</span></span>
+            </a>
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <a class="card action-card text-decoration-none" th:href="@{/admin/users}">
+                <span class="action-icon" aria-hidden="true">&#128101;</span>
+                <span><span class="action-title d-block">Accounts</span>
+                    <span class="action-text"><span th:text="${dashboard.suspendedAccounts}">0</span> suspended.</span></span>
+            </a>
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <a class="card action-card text-decoration-none" th:href="@{/admin/complaints}">
+                <span class="action-icon" aria-hidden="true">&#128226;</span>
+                <span><span class="action-title d-block">Complaints</span>
+                    <span class="action-text"><span th:text="${dashboard.openComplaints}">0</span> to review.</span></span>
+            </a>
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <a class="card action-card text-decoration-none" th:href="@{/admin/audit}">
+                <span class="action-icon" aria-hidden="true">&#128220;</span>
+                <span><span class="action-title d-block">Audit log</span>
+                    <span class="action-text">What administrators and the system did.</span></span>
             </a>
         </div>
     </div>
 </main>
+<script type="application/json" id="chart-data" th:utext="${chartJson}">{}</script>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 <th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script th:src="@{/js/vendor/chart.umd.js}"></script>
+<script th:src="@{/js/admin-charts.js}"></script>
 </body>
 </html>

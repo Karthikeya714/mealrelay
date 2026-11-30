@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Audit log')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<main class="container py-5">
+    <h1 class="h3 mb-1">Audit log</h1>
+    <p class="text-body-secondary">Entries cannot be edited or deleted. "system" means scheduled work.</p>
+    <form method="get" th:action="@{/admin/audit}" class="card card-body mb-3">
+        <div class="row g-2 align-items-end">
+            <div class="col-6 col-md-3"><label class="form-label small" for="action">Action contains</label>
+                <input class="form-control form-control-sm" id="action" name="action" maxlength="100" th:value="${action}"></div>
+            <div class="col-6 col-md-2"><label class="form-label small" for="entityType">Entity type</label>
+                <input class="form-control form-control-sm" id="entityType" name="entityType" maxlength="100" th:value="${entityType}"></div>
+            <div class="col-6 col-md-3"><label class="form-label small" for="actor">Actor</label>
+                <input class="form-control form-control-sm" id="actor" name="actor" maxlength="100" th:value="${actor}"></div>
+            <div class="col-6 col-md-2"><label class="form-label small" for="from">From</label>
+                <input class="form-control form-control-sm" type="date" id="from" name="from" th:value="${from}"></div>
+            <div class="col-6 col-md-2"><label class="form-label small" for="to">To</label>
+                <input class="form-control form-control-sm" type="date" id="to" name="to" th:value="${to}"></div>
+            <div class="col-12 d-flex gap-3 align-items-center">
+                <div class="form-check"><input class="form-check-input" type="checkbox" id="adminsOnly" name="adminsOnly" th:checked="${adminsOnly}">
+                    <label class="form-check-label small" for="adminsOnly">Administrator actions only</label></div>
+                <button type="submit" class="btn btn-success btn-sm">Search</button>
+                <a class="btn btn-outline-secondary btn-sm" th:href="@{/admin/audit}">Clear</a>
+            </div>
+        </div>
+    </form>
+    <div class="alert alert-danger" role="alert" th:if="${error}" th:text="${error}"></div>
+    <p class="text-body-secondary" th:if="${rows.empty}">No entries match.</p>
+    <div class="table-responsive" th:unless="${rows.empty}">
+        <table class="table table-sm align-middle">
+            <thead><tr><th>When</th><th>Actor</th><th>Action</th><th>Entity</th><th>Details</th></tr></thead>
+            <tbody>
+            <tr th:each="r : ${rows.content}">
+                <td class="text-nowrap" th:text="${#temporals.format(r.occurredAt, 'yyyy-MM-dd HH:mm:ss')}">date</td>
+                <td><span th:text="${r.actor}">actor</span> <span class="small text-body-secondary" th:if="${r.actorRole}" th:text="'(' + ${r.actorRole} + ')'"></span></td>
+                <td th:text="${r.action}">ACTION</td>
+                <td><span th:text="${r.entityType}">Type</span> <span th:text="${r.entityId}">1</span></td>
+                <td class="small" th:text="${r.details}">details</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+    <nav th:replace="~{fragments/analytics :: pager(${rows}, ${pagerBase})}"></nav>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

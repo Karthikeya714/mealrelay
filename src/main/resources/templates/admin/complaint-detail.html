@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Complaint')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<main class="container py-5" th:with="c=${detail.complaint}">
+    <a class="small" th:href="@{/admin/complaints}">&larr; All complaints</a>
+    <h1 class="h3 mt-2">Complaint about <span th:text="${c.donationTitle}">Donation</span></h1>
+    <th:block th:replace="~{fragments/layout :: flash}"></th:block>
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="card"><div class="card-body">
+                <p class="mb-1"><strong th:text="${c.category.label}">Category</strong>
+                    <span class="badge text-bg-secondary ms-2" th:text="${c.status.label}">Open</span></p>
+                <p class="small text-body-secondary">Filed <span th:text="${#temporals.format(c.createdAt, 'yyyy-MM-dd HH:mm')}">date</span>
+                    by <span th:text="${c.reporterName}">Name</span> (<span th:text="${c.reporterRole}">DONOR</span>)</p>
+                <p class="mb-0 mr-prewrap" th:text="${c.description}">Description</p>
+                <hr th:if="${c.reviewedByName}">
+                <p class="small mb-0" th:if="${c.reviewedByName}">Reviewed by <span th:text="${c.reviewedByName}">admin</span>:
+                    <span th:text="${c.resolutionNote}">note</span></p>
+            </div></div>
+
+            <form class="card card-body mt-3" method="post" th:action="@{/admin/complaints/{id}/review(id=${c.id})}"
+                  th:unless="${c.status.final}">
+                <label class="form-label" for="status">Decision</label>
+                <select class="form-select mb-2" id="status" name="status" required>
+                    <option value="IN_REVIEW" th:if="${c.status.name() == 'OPEN'}">Mark as in review</option>
+                    <option value="RESOLVED">Resolve</option>
+                    <option value="DISMISSED">Dismiss</option>
+                </select>
+                <label class="form-label" for="note">Note for the person who filed it (required to resolve or dismiss)</label>
+                <textarea class="form-control mb-2" id="note" name="note" rows="3" maxlength="2000"></textarea>
+                <button type="submit" class="btn btn-success align-self-start">Save</button>
+            </form>
+        </div>
+        <div class="col-lg-5">
+            <div class="card"><div class="card-body">
+                <h2 class="h6">Who took part</h2>
+                <p class="mb-1">Donation status: <span th:text="${detail.donationStatus.label}">Completed</span></p>
+                <p class="mb-1">Donor: <span th:text="${detail.donorName}">Donor</span></p>
+                <p class="mb-1">Recipient organization(s):
+                    <span th:each="o, s : ${detail.recipientOrganizations}"><span th:text="${o}">Org</span><span th:unless="${s.last}">, </span></span>
+                    <span th:if="${#lists.isEmpty(detail.recipientOrganizations)}">none</span></p>
+                <p class="mb-0">Volunteer(s):
+                    <span th:each="v, s : ${detail.volunteers}"><span th:text="${v}">Vol</span><span th:unless="${s.last}">, </span></span>
+                    <span th:if="${#lists.isEmpty(detail.volunteers)}">none</span></p>
+            </div></div>
+            <div class="card mt-3"><div class="card-body">
+                <h2 class="h6">History of this donation</h2>
+                <p class="small text-body-secondary mb-0" th:if="${#lists.isEmpty(detail.history)}">Nothing recorded.</p>
+                <ul class="list-unstyled small mb-0">
+                    <li th:each="h : ${detail.history}">
+                        <span th:text="${#temporals.format(h.occurredAt, 'yyyy-MM-dd HH:mm')}">date</span> &middot;
+                        <span th:text="${h.action}">ACTION</span>
+                    </li>
+                </ul>
+            </div></div>
+        </div>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

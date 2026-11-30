@@ -76,6 +76,18 @@
                 <li class="nav-item" sec:authorize="hasRole('ADMIN')">
                     <a class="nav-link" th:href="@{/admin/organizations}">Verify organizations</a>
                 </li>
+                <li class="nav-item" sec:authorize="hasRole('ADMIN')">
+                    <a class="nav-link" th:href="@{/admin/users}">Accounts</a>
+                </li>
+                <li class="nav-item" sec:authorize="hasRole('ADMIN')">
+                    <a class="nav-link" th:href="@{/admin/complaints}">Complaints</a>
+                </li>
+                <li class="nav-item" sec:authorize="hasRole('ADMIN')">
+                    <a class="nav-link" th:href="@{/admin/audit}">Audit log</a>
+                </li>
+                <li class="nav-item" sec:authorize="hasAnyRole('DONOR','RECIPIENT','VOLUNTEER')">
+                    <a class="nav-link" th:href="@{/activity}">My activity</a>
+                </li>
             </ul>
             <div class="d-flex align-items-center gap-2" sec:authorize="isAnonymous()">
                 <a class="btn btn-outline-success btn-sm" th:href="@{/login}">Sign in</a>

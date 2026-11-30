@@ -19,6 +19,26 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     List<User> findByOrganizationIdIn(Collection<Long> organizationIds);
 
+    List<User> findByRoleAndEnabledTrue(com.mealrelay.entity.Role role);
+
+    /** Whether the account may still be used; empty if the account no longer exists. */
+    @Query("select u.enabled from User u where u.id = :id")
+    Optional<Boolean> findEnabledById(@Param("id") Long id);
+
+    /**
+     * Accounts for the administrator's list. {@code search} is a lowercase fragment of the email or name, or an empty
+     * string for all; {@code suspendedFilter} is 0 for all, 1 for active only and 2 for disabled only.
+     */
+    @Query("""
+            select u from User u
+             where (:role is null or u.role = :role)
+               and (:suspendedFilter = 0 or (:suspendedFilter = 1 and u.enabled = true) or (:suspendedFilter = 2 and u.enabled = false))
+               and (:search = '' or lower(u.email) like concat('%', :search, '%') or lower(u.displayName) like concat('%', :search, '%'))""")
+    org.springframework.data.domain.Page<User> searchAccounts(@Param("role") com.mealrelay.entity.Role role,
+                                                              @Param("suspendedFilter") int suspendedFilter,
+                                                              @Param("search") String search,
+                                                              org.springframework.data.domain.Pageable pageable);
+
     /** Loads the user with a row lock, so one person's concurrent requests (such as accepting pickups) run in turn. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select u from User u where u.id = :id")

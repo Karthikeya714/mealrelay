@@ -15,6 +15,8 @@
             <span class="badge text-bg-warning" th:if="${donation.deadlinePassed}">Pickup deadline has passed</span>
         </div>
         <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-outline-secondary" th:if="${donation.status.name() != 'DRAFT'}"
+               th:href="@{/complaints/new(donationId=${donation.id})}">Report a problem</a>
             <a class="btn btn-outline-secondary" th:if="${donation.editable}"
                th:href="@{/donor/donations/{id}/edit(id=${donation.id})}">Edit</a>
             <form th:if="${donation.publishable}" th:action="@{/donor/donations/{id}/publish(id=${donation.id})}"

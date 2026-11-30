@@ -29,6 +29,15 @@ public interface DonationReservationRepository extends JpaRepository<DonationRes
 
     long countByRecipientOrganizationIdAndStatus(Long organizationId, ReservationStatus status);
 
+    List<DonationReservation> findByRecipientOrganizationIdAndStatus(Long organizationId, ReservationStatus status);
+
+    /** Deliveries of an organization that are on the road right now (collected, not yet delivered). */
+    @Query("""
+            select count(r) from DonationReservation r
+             where r.recipientOrganization.id = :organizationId and r.status = :active and r.donation.status = :pickedUp""")
+    long countInTransit(@Param("organizationId") Long organizationId, @Param("active") ReservationStatus active,
+                        @Param("pickedUp") DonationStatus pickedUp);
+
     /** The id of a donation's ACTIVE reservation, read without loading it (so it can then be locked and read fresh). */
     @Query("select r.id from DonationReservation r where r.donation.id = :donationId and r.status = :active")
     Optional<Long> findActiveReservationId(@Param("donationId") Long donationId, @Param("active") ReservationStatus active);

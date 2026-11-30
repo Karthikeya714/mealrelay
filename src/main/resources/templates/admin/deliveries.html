@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Confirmed deliveries')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<main class="container py-5">
+    <h1 class="h3">Confirmed deliveries</h1>
+    <p class="text-body-secondary">One row per donation whose delivery the receiving organization confirmed.
+        "Received" is the confirmed quantity; "Listed" is what the donor typed.</p>
+
+    <form method="get" th:action="@{/admin/deliveries}" class="card card-body mb-3">
+        <div class="row g-2 align-items-end">
+            <div class="col-6 col-md-2"><label class="form-label small" for="from">From</label>
+                <input class="form-control form-control-sm" type="date" id="from" name="from" th:value="${filter.from}"></div>
+            <div class="col-6 col-md-2"><label class="form-label small" for="to">To</label>
+                <input class="form-control form-control-sm" type="date" id="to" name="to" th:value="${filter.to}"></div>
+            <div class="col-6 col-md-2"><label class="form-label small" for="city">City</label>
+                <input class="form-control form-control-sm" id="city" name="city" maxlength="100" th:value="${filter.city}"></div>
+            <div class="col-6 col-md-2"><label class="form-label small" for="donor">Donor</label>
+                <input class="form-control form-control-sm" id="donor" name="donor" maxlength="100" th:value="${filter.donorText}"></div>
+            <div class="col-6 col-md-2"><label class="form-label small" for="recipient">Recipient</label>
+                <input class="form-control form-control-sm" id="recipient" name="recipient" maxlength="100" th:value="${filter.recipientText}"></div>
+            <div class="col-6 col-md-2"><label class="form-label small" for="volunteer">Volunteer</label>
+                <input class="form-control form-control-sm" id="volunteer" name="volunteer" maxlength="100" th:value="${filter.volunteerText}"></div>
+            <div class="col-12 d-flex gap-2">
+                <button type="submit" class="btn btn-success btn-sm">Apply filters</button>
+                <a class="btn btn-outline-secondary btn-sm" th:href="@{/admin/deliveries}">Clear</a>
+                <a class="btn btn-link btn-sm" th:href="@{/admin/home}">Back to dashboard</a>
+            </div>
+        </div>
+    </form>
+    <div class="alert alert-danger" role="alert" th:if="${error}" th:text="${error}"></div>
+
+    <p class="text-body-secondary" th:if="${rows.empty}">No confirmed deliveries match.</p>
+    <div class="table-responsive" th:unless="${rows.empty}">
+        <table class="table table-sm align-middle">
+            <thead><tr>
+                <th>Confirmed</th><th>Donation</th><th>Listed</th><th>Received</th>
+                <th>Donor</th><th>Recipient</th><th>Volunteer</th><th>City</th>
+            </tr></thead>
+            <tbody>
+            <tr th:each="r : ${rows.content}">
+                <td th:text="${#temporals.format(r.confirmedAt, 'yyyy-MM-dd HH:mm')}">date</td>
+                <td th:text="${r.donationTitle}">Title</td>
+                <td><span th:text="${#numbers.formatDecimal(r.listed, 1, 'COMMA', 2, 'POINT')}">0</span> <span th:text="${r.unit.label}">kg</span></td>
+                <td><span th:text="${#numbers.formatDecimal(r.received, 1, 'COMMA', 2, 'POINT')}">0</span> <span th:text="${r.unit.label}">kg</span></td>
+                <td th:text="${r.donorName}">Donor</td>
+                <td th:text="${r.recipientName}">Recipient</td>
+                <td th:text="${r.volunteerName}">Volunteer</td>
+                <td th:text="${r.city}">City</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+    <nav th:replace="~{fragments/analytics :: pager(${rows}, ${pagerBase})}"></nav>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

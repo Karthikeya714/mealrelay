@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Accounts')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<main class="container py-5">
+    <h1 class="h3 mb-3">Accounts</h1>
+    <th:block th:replace="~{fragments/layout :: flash}"></th:block>
+
+    <form method="get" th:action="@{/admin/users}" class="card card-body mb-3">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-4"><label class="form-label small" for="q">Name or email</label>
+                <input class="form-control form-control-sm" id="q" name="q" maxlength="100" th:value="${q}"></div>
+            <div class="col-6 col-md-3"><label class="form-label small" for="role">Role</label>
+                <select class="form-select form-select-sm" id="role" name="role">
+                    <option value="">Any</option>
+                    <option th:each="r : ${roles}" th:value="${r.name()}" th:text="${r}" th:selected="${role == r}">DONOR</option>
+                </select></div>
+            <div class="col-6 col-md-3"><label class="form-label small" for="state">Status</label>
+                <select class="form-select form-select-sm" id="state" name="state">
+                    <option th:each="s : ${states}" th:value="${s.name()}" th:text="${s}" th:selected="${state == s}">ALL</option>
+                </select></div>
+            <div class="col-md-2"><button type="submit" class="btn btn-success btn-sm w-100">Search</button></div>
+        </div>
+    </form>
+
+    <p class="text-body-secondary" th:if="${users.empty}">No accounts match.</p>
+    <div class="table-responsive" th:unless="${users.empty}">
+        <table class="table align-middle">
+            <thead><tr><th>Name</th><th>Role</th><th>Organization</th><th>Status</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+            <tbody>
+            <tr th:each="u : ${users.content}">
+                <td><span th:text="${u.displayName}">Name</span><br><span class="small text-body-secondary" th:text="${u.email}">email</span></td>
+                <td th:text="${u.role}">DONOR</td>
+                <td th:text="${u.organizationName}">Org</td>
+                <td>
+                    <span class="badge text-bg-success" th:if="${u.enabled}">Active</span>
+                    <span class="badge text-bg-danger" th:unless="${u.enabled}">Suspended</span>
+                    <div class="small text-body-secondary" th:if="${u.suspensionReason}" th:text="${u.suspensionReason}">reason</div>
+                    <div class="small text-body-secondary" th:if="${u.suspendedByName}">by <span th:text="${u.suspendedByName}">admin</span></div>
+                </td>
+                <td class="mr-actions-col">
+                    <form th:if="${!u.enabled}" th:action="@{/admin/users/{id}/reactivate(id=${u.id})}" method="post">
+                        <button type="submit" class="btn btn-success btn-sm">Reactivate</button>
+                    </form>
+                    <form th:if="${u.enabled and u.role.name() != 'ADMIN'}" th:action="@{/admin/users/{id}/suspend(id=${u.id})}" method="post">
+                        <label class="visually-hidden" th:for="'reason' + ${u.id}">Reason</label>
+                        <input class="form-control form-control-sm mb-1" th:id="'reason' + ${u.id}" name="reason" maxlength="500"
+                               required placeholder="Reason">
+                        <button type="submit" class="btn btn-outline-danger btn-sm">Suspend</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+    <nav th:replace="~{fragments/analytics :: pager(${users}, ${pagerBase})}"></nav>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

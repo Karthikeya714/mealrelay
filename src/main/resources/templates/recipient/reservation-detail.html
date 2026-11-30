@@ -8,7 +8,10 @@
     <th:block th:replace="~{fragments/layout :: flash}"></th:block>
 
     <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mt-2 mb-3">
-        <h1 class="h3 mb-0" th:text="${reservation.donationTitle}">Title</h1>
+        <div>
+            <h1 class="h3 mb-0" th:text="${reservation.donationTitle}">Title</h1>
+            <a class="small" th:href="@{/complaints/new(donationId=${reservation.donationId})}">Report a problem</a>
+        </div>
         <span th:switch="${reservation.status.name()}">
             <span th:case="'ACTIVE'" class="badge text-bg-success fs-6">Reserved for you</span>
             <span th:case="'CANCELLED'" class="badge text-bg-secondary fs-6">Released</span>

@@ -14,5 +14,11 @@ public enum NotificationType {
     /** A volunteer assignment was cancelled before the food was collected (Phase 7). */
     PICKUP_CANCELLED,
     /** A pickup or delivery failed (Phase 7). */
-    PICKUP_FAILED
+    PICKUP_FAILED,
+    /** An administrator verified, rejected, suspended or reinstated an organization (Phase 8). */
+    ORGANIZATION_STATUS_CHANGED,
+    /** Someone filed a complaint; administrators are told (Phase 8). */
+    COMPLAINT_FILED,
+    /** An administrator moved a complaint forward; the person who filed it is told (Phase 8). */
+    COMPLAINT_UPDATED
 }

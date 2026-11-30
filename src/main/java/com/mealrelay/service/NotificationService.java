@@ -117,6 +117,12 @@ public class NotificationService {
             toRecipientOrganization(s, actorId, NotificationType.RESERVATION_RELEASED, "A reservation was released",
                     "The " + (actorRole == Role.ADMIN ? "administrator" : "donor") + " released your reservation of "
                             + q(s.donationTitle()) + "." + outcome);
+            if (actorRole == Role.ADMIN) {
+                // the donor did not do this, so they are told too: their food is available again
+                toDonor(s, actorId, NotificationType.RESERVATION_RELEASED, "A reservation was released",
+                        "An administrator released the reservation of " + q(s.donationTitle()) + " by "
+                                + s.recipientOrganizationName() + "." + outcome);
+            }
         }
         if (pickupCancelled) {
             toVolunteer(s, actorId, NotificationType.PICKUP_CANCELLED, "Your pickup was cancelled",
@@ -194,6 +200,61 @@ public class NotificationService {
             toVolunteer(s, null, NotificationType.DONATION_EXPIRED, "Your pickup expired",
                     "The pickup deadline of " + q(s.donationTitle()) + " passed, so the pickup was cancelled.");
         }
+    }
+
+    /**
+     * An administrator decided about an organization. Every enabled user of the organization is told, with the
+     * administrator's reason for a rejection or a suspension (it is meant for them).
+     */
+    @Transactional
+    public void organizationStatusChanged(Long organizationId, String organizationName, com.mealrelay.entity.VerificationStatus status,
+                                          String reason) {
+        String title;
+        String message;
+        switch (status) {
+            case VERIFIED -> {
+                title = "Your organization is verified";
+                message = organizationName + " is verified. You can now find and reserve donations.";
+            }
+            case REJECTED -> {
+                title = "Your organization was not verified";
+                message = organizationName + " was not verified." + reasonSuffix(reason);
+            }
+            case SUSPENDED -> {
+                title = "Your organization was suspended";
+                message = organizationName + " was suspended. Its reservations were released." + reasonSuffix(reason);
+            }
+            default -> {
+                title = "Your organization's status changed";
+                message = organizationName + " is now " + status.name().toLowerCase() + ".";
+            }
+        }
+        for (Long userId : organizationUserIds(organizationId)) {
+            send(userId, null, NotificationType.ORGANIZATION_STATUS_CHANGED, title, message, null, "/recipient/home");
+        }
+    }
+
+    /** Someone filed a complaint. Every enabled administrator is told. */
+    @Transactional
+    public void complaintFiled(Long complaintId, String donationTitle, com.mealrelay.entity.ComplaintCategory category, Long reporterId) {
+        String message = "A complaint about " + q(donationTitle) + " was filed (" + category.getLabel().toLowerCase() + ").";
+        for (User admin : users.findByRoleAndEnabledTrue(Role.ADMIN)) {
+            send(admin.getId(), reporterId, NotificationType.COMPLAINT_FILED, "New complaint to review", message, null,
+                    "/admin/complaints/" + complaintId);
+        }
+    }
+
+    /** An administrator moved a complaint forward. The person who filed it is told, with the administrator's note. */
+    @Transactional
+    public void complaintUpdated(Long complaintId, Long reporterId, com.mealrelay.entity.ComplaintStatus status,
+                                 String donationTitle, String note) {
+        String message = "Your complaint about " + q(donationTitle) + " is now " + status.getLabel().toLowerCase() + "."
+                + (note == null || note.isBlank() ? "" : " " + note.trim());
+        send(reporterId, null, NotificationType.COMPLAINT_UPDATED, "Your complaint was updated", message, null, "/complaints");
+    }
+
+    private static String reasonSuffix(String reason) {
+        return reason == null || reason.isBlank() ? "" : " Reason: " + reason.trim();
     }
 
     /**

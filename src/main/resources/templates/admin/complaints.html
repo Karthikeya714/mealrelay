@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Complaints')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<main class="container py-5">
+    <h1 class="h3 mb-3">Complaints</h1>
+    <th:block th:replace="~{fragments/layout :: flash}"></th:block>
+    <ul class="nav nav-pills mb-3">
+        <li class="nav-item"><a class="nav-link" th:classappend="${tab == 'open'} ? 'active'" th:href="@{/admin/complaints(tab='open')}">To review</a></li>
+        <li class="nav-item"><a class="nav-link" th:classappend="${tab == 'closed'} ? 'active'" th:href="@{/admin/complaints(tab='closed')}">Closed</a></li>
+        <li class="nav-item"><a class="nav-link" th:classappend="${tab == 'all'} ? 'active'" th:href="@{/admin/complaints(tab='all')}">All</a></li>
+    </ul>
+    <p class="text-body-secondary" th:if="${complaints.empty}">No complaints here.</p>
+    <div class="table-responsive" th:unless="${complaints.empty}">
+        <table class="table align-middle">
+            <thead><tr><th>Filed</th><th>About</th><th>Category</th><th>From</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+            <tr th:each="c : ${complaints.content}">
+                <td th:text="${#temporals.format(c.createdAt, 'yyyy-MM-dd HH:mm')}">date</td>
+                <td th:text="${c.donationTitle}">Donation</td>
+                <td th:text="${c.category.label}">Food safety</td>
+                <td><span th:text="${c.reporterName}">Name</span> (<span th:text="${c.reporterRole}">DONOR</span>)</td>
+                <td th:text="${c.status.label}">Open</td>
+                <td><a class="btn btn-outline-success btn-sm" th:href="@{/admin/complaints/{id}(id=${c.id})}">Review</a></td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+    <nav th:replace="~{fragments/analytics :: pager(${complaints}, ${pagerBase})}"></nav>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

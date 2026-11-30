@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Report a problem')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<main class="container py-5">
+    <div class="row justify-content-center"><div class="col-lg-7">
+        <h1 class="h3">Report a problem</h1>
+        <p class="text-body-secondary">About: <strong th:text="${donationTitle}">Donation</strong>. Only administrators will read this.</p>
+        <th:block th:replace="~{fragments/layout :: flash}"></th:block>
+        <form method="post" th:action="@{/complaints}" data-once>
+            <input type="hidden" name="donationId" th:value="${donationId}">
+            <div class="mb-3"><label class="form-label" for="category">What is it about?</label>
+                <select class="form-select" id="category" name="category" required>
+                    <option value="">Choose...</option>
+                    <option th:each="c : ${categories}" th:value="${c.name()}" th:text="${c.label}">Food safety</option>
+                </select></div>
+            <div class="mb-3"><label class="form-label" for="description">What happened?</label>
+                <textarea class="form-control" id="description" name="description" rows="5" maxlength="2000" required></textarea></div>
+            <button type="submit" class="btn btn-success">Send report</button>
+            <a class="btn btn-link" th:href="@{/complaints}">Cancel</a>
+        </form>
+    </div></div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script th:src="@{/js/once.js}"></script>
+</body>
+</html>

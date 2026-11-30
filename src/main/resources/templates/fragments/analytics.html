@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Quantities per unit. Units are never added together: no conversion between them is documented. -->
+<span th:fragment="qty(list)">
+    <span th:if="${#lists.isEmpty(list)}" class="text-body-secondary">none</span>
+    <span th:each="q, s : ${list}"><span th:text="${#numbers.formatDecimal(q.quantity, 1, 'COMMA', 2, 'POINT')}">0</span>
+        <span th:text="${q.unit.label}">kg</span><span th:unless="${s.last}">, </span></span>
+</span>
+
+<nav th:fragment="pager(page, base)" aria-label="Pages" th:if="${page.totalPages > 1}">
+    <ul class="pagination pagination-sm justify-content-center mt-3">
+        <li class="page-item" th:classappend="${page.first} ? 'disabled'">
+            <a class="page-link" th:href="${base + (page.number - 1)}">Previous</a>
+        </li>
+        <li class="page-item disabled">
+            <span class="page-link" th:text="'Page ' + ${page.number + 1} + ' of ' + ${page.totalPages}">Page 1 of 2</span>
+        </li>
+        <li class="page-item" th:classappend="${page.last} ? 'disabled'">
+            <a class="page-link" th:href="${base + (page.number + 1)}">Next</a>
+        </li>
+    </ul>
+</nav>
+
+<!-- The "ladder": listed, reserved, collected and confirmed-delivered are different things and are shown separately. -->
+<div th:fragment="ladder(listed, reserved, collected, delivered)" class="row g-3">
+    <div class="col-6 col-lg-3">
+        <div class="card h-100"><div class="card-body">
+            <div class="small text-body-secondary">Listed by donors</div>
+            <div class="fw-semibold" th:replace="~{fragments/analytics :: qty(${listed})}"></div>
+            <div class="small text-body-secondary">What donors typed; not yet moved.</div>
+        </div></div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card h-100"><div class="card-body">
+            <div class="small text-body-secondary">Reserved now</div>
+            <div class="fw-semibold" th:replace="~{fragments/analytics :: qty(${reserved})}"></div>
+            <div class="small text-body-secondary">Held by an organization, not yet collected.</div>
+        </div></div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card h-100"><div class="card-body">
+            <div class="small text-body-secondary">Collected, on the way</div>
+            <div class="fw-semibold" th:replace="~{fragments/analytics :: qty(${collected})}"></div>
+            <div class="small text-body-secondary">Picked up, delivery not yet confirmed.</div>
+        </div></div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card h-100 border-success"><div class="card-body">
+            <div class="small text-body-secondary">Delivered (confirmed by the receiving organization)</div>
+            <div class="fw-semibold" th:replace="~{fragments/analytics :: qty(${delivered.received})}"></div>
+            <div class="small text-body-secondary"><span th:text="${delivered.completedDeliveries}">0</span> confirmed deliveries.</div>
+        </div></div>
+    </div>
+</div>
+</body>
+</html>

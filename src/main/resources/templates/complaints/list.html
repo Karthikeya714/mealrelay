@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('My reports')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<main class="container py-5">
+    <h1 class="h3 mb-1">Problems I reported</h1>
+    <p class="text-body-secondary">To report a new problem, open the donation it is about and choose "Report a problem".</p>
+    <th:block th:replace="~{fragments/layout :: flash}"></th:block>
+    <p class="text-body-secondary" th:if="${complaints.empty}">You have not reported anything.</p>
+    <div class="list-group" th:unless="${complaints.empty}">
+        <div class="list-group-item" th:each="c : ${complaints.content}">
+            <div class="d-flex justify-content-between">
+                <strong th:text="${c.donationTitle}">Donation</strong>
+                <span class="badge text-bg-secondary" th:text="${c.status.label}">Open</span>
+            </div>
+            <div class="small text-body-secondary"><span th:text="${c.category.label}">Category</span> &middot;
+                <span th:text="${#temporals.format(c.createdAt, 'yyyy-MM-dd HH:mm')}">date</span></div>
+            <p class="mb-1 mr-prewrap" th:text="${c.description}">Description</p>
+            <p class="small mb-0" th:if="${c.resolutionNote}"><strong>Administrator's note:</strong> <span th:text="${c.resolutionNote}">note</span></p>
+        </div>
+    </div>
+    <nav th:replace="~{fragments/analytics :: pager(${complaints}, ${pagerBase})}"></nav>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

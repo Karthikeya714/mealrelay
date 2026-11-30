@@ -12,6 +12,7 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import java.time.Instant;
 import java.util.Locale;
 
 /**
@@ -50,6 +51,18 @@ public class User extends BaseEntity {
 
     @Column(nullable = false)
     private boolean enabled = true;
+
+    /** When an administrator suspended the account (null if it is not suspended). */
+    @Column(name = "suspended_at")
+    private Instant suspendedAt;
+
+    @Size(max = 500)
+    @Column(name = "suspension_reason", length = 500)
+    private String suspensionReason;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "suspended_by_user_id")
+    private User suspendedBy;
 
     protected User() {
     }
@@ -100,6 +113,34 @@ public class User extends BaseEntity {
 
     public void setOrganization(Organization organization) {
         this.organization = organization;
+    }
+
+    public Instant getSuspendedAt() {
+        return suspendedAt;
+    }
+
+    public String getSuspensionReason() {
+        return suspensionReason;
+    }
+
+    public User getSuspendedBy() {
+        return suspendedBy;
+    }
+
+    /** Stops the account from signing in and records who did it, when and why. */
+    public void suspend(User admin, String reason, Instant at) {
+        this.enabled = false;
+        this.suspendedBy = admin;
+        this.suspensionReason = reason;
+        this.suspendedAt = at;
+    }
+
+    /** Lets the account sign in again and clears the suspension record. */
+    public void reactivate() {
+        this.enabled = true;
+        this.suspendedBy = null;
+        this.suspensionReason = null;
+        this.suspendedAt = null;
     }
 
     public boolean isEnabled() {

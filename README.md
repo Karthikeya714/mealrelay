@@ -4,7 +4,7 @@ MealRelay is a food-surplus rescue platform. It helps food donors coordinate wit
 organizations and volunteers so suitable surplus food is collected and distributed safely before its
 pickup deadline.
 
-> **Status: Phase 7 (notifications and automatic expiry).** Users can register, sign in and sign out;
+> **Status: Phase 8 (impact analytics and administration).** Administrators get a dashboard of confirmed deliveries (per unit, no estimates), organization and account suspension, complaint review and an audit log; see [docs/analytics.md](docs/analytics.md). Earlier: Phase 7 (notifications and automatic expiry). Users can register, sign in and sign out;
 > administrators verify recipient organizations; donors create, edit, publish and cancel surplus-food
 > listings; verified recipients see ranked, explained recommendations and can reserve a donation, which
 > no other organization can then claim; volunteers accept pickups and deliver the food, and the receiving
@@ -257,7 +257,7 @@ PostgreSQL) is used instead.
 
 0 setup (done) - 1 domain model (done) - 2 authentication and verification (done) - 3 donation management (done) -
 4 matching (done) - 5 reservations and concurrency (done) - 6 pickup and delivery (done) -
-7 notifications and expiry (this) - 8 analytics and admin - 9 hardening - 10 release.
+7 notifications and expiry (done) - 8 analytics and admin (this) - 9 hardening - 10 release.
 Details and acceptance criteria are in the plan file.
 
 ## Known limitations (Phase 7)
@@ -315,3 +315,11 @@ Details and acceptance criteria are in the plan file.
 - `audit_logs` is append-only by convention in the application, not yet enforced by the database.
 - Bootstrap is loaded from a CDN, so the landing page styling needs internet access.
 - Docker, CI and deployment are not set up.
+
+## Known limitations (Phase 8)
+
+- Only confirmed deliveries count as delivered impact; quantities are per unit and never converted to meals.
+- Email notifications still do not exist (in-app only).
+- The new pages and the charts were checked with automated tests and one HTTP run, not looked at in a browser by a person.
+- Complaints cannot be attached to organizations or accounts directly, only to a donation the reporter took part in.
+- Suspended accounts keep their history; there is no account deletion.

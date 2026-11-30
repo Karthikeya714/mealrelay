@@ -22,6 +22,8 @@ public interface PickupAssignmentRepository extends JpaRepository<PickupAssignme
 
     long countByVolunteerIdAndStatusIn(Long volunteerId, Collection<AssignmentStatus> statuses);
 
+    List<PickupAssignment> findByVolunteerIdAndStatus(Long volunteerId, AssignmentStatus status);
+
     List<PickupAssignment> findByVolunteerId(Long volunteerId, Pageable pageable);
 
     Optional<PickupAssignment> findFirstByReservationIdAndStatusIn(Long reservationId,
