@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # ---- Build stage: compile and package with the Maven wrapper (tests run in CI, they need a database) ----
-FROM eclipse-temurin:21-jdk AS build
+FROM eclipse-temurin:25-jdk AS build
 WORKDIR /workspace
 COPY .mvn/ .mvn/
 COPY mvnw pom.xml ./
@@ -13,7 +13,7 @@ COPY src/ src/
 RUN ./mvnw -B -q -DskipTests -Djacoco.skip=true package && cp target/mealrelay-*.jar app.jar
 
 # ---- Runtime stage: JRE only, no build tools, no root ----
-FROM eclipse-temurin:21-jre
+FROM eclipse-temurin:25-jre
 RUN useradd --system --create-home --uid 10001 mealrelay
 WORKDIR /app
 COPY --from=build /workspace/app.jar app.jar
