@@ -30,7 +30,7 @@ jobs:
       TEST_DB_USERNAME: mealrelay
       TEST_DB_PASSWORD: ci-only-throwaway-password
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -54,7 +54,7 @@ jobs:
     name: Docker image and Compose smoke test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Start the application and its database
         env:
           DB_USERNAME: mealrelay
