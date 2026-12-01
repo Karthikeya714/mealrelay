@@ -17,6 +17,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     boolean existsByEmail(String email);
 
+    boolean existsByRole(com.mealrelay.entity.Role role);
+
     List<User> findByOrganizationIdIn(Collection<Long> organizationIds);
 
     List<User> findByRoleAndEnabledTrue(com.mealrelay.entity.Role role);

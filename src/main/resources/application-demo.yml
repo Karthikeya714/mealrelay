@@ -1,0 +1,22 @@
+# Demo profile: run MealRelay with fictional sample data and no mail server. NOT for production: it prints
+# one-time e-mail links to the log. Used by docker-compose.yml. See docs/deployment.md.
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/mealrelay}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+  thymeleaf:
+    cache: true
+
+server:
+  port: ${PORT:8080}
+  shutdown: graceful
+  servlet:
+    session:
+      cookie:
+        # Plain http://localhost cannot send Secure cookies. Set SESSION_COOKIE_SECURE=true behind HTTPS.
+        secure: ${SESSION_COOKIE_SECURE:false}
+
+mealrelay:
+  mail:
+    mode: ${MEALRELAY_MAIL_MODE:log}

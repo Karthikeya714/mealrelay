@@ -1,0 +1,26 @@
+# Production profile. Every value comes from environment variables; see docs/deployment.md.
+spring:
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    hikari:
+      # Hosted databases allow few connections; keep the pool small unless you know your limit.
+      maximum-pool-size: ${DB_POOL_SIZE:10}
+  thymeleaf:
+    cache: true
+
+server:
+  # Platforms such as Render and Fly.io tell the application which port to listen on.
+  port: ${PORT:8080}
+  shutdown: graceful
+  # Behind a reverse proxy that terminates HTTPS, trust X-Forwarded-* so the application knows the request was
+  # secure. Do not expose the application port directly to the internet when this is on.
+  forward-headers-strategy: framework
+  compression:
+    enabled: true
+
+logging:
+  level:
+    root: INFO
+    com.mealrelay: INFO

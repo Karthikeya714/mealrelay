@@ -12,7 +12,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Creates the first ADMIN account from values supplied by the caller. It holds no credentials
- * itself. Only the development runner calls it (see DevAdminBootstrapRunner).
+ * itself. Only the start-up runners call it (see DevAdminBootstrapRunner, ProductionAdminBootstrapRunner and
+ * DemoDataSeeder).
  */
 @Service
 public class AdminBootstrapService {
@@ -42,5 +43,25 @@ public class AdminBootstrapService {
         User saved = users.saveAndFlush(admin);
         log.info("Created admin account id={}", saved.getId());
         return true;
+    }
+
+    /** True when at least one ADMIN account exists. */
+    @Transactional(readOnly = true)
+    public boolean adminExists() {
+        return users.existsByRole(Role.ADMIN);
+    }
+
+    /**
+     * Production first-run: creates the admin only while no admin exists at all, so leaving the variables set
+     * after the first start can never add a second administrator or change a password.
+     *
+     * @return true if an admin was created
+     */
+    @Transactional
+    public boolean createFirstAdminIfNone(String email, String rawPassword) {
+        if (users.existsByRole(Role.ADMIN)) {
+            return false;
+        }
+        return createAdminIfAbsent(email, rawPassword);
     }
 }

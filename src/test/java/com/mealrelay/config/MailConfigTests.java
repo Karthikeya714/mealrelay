@@ -49,11 +49,12 @@ class MailConfigTests {
     }
 
     @Test
-    void logModeIsOnlyAllowedInDevelopmentAndTests() {
+    void logModeIsOnlyAllowedInDevelopmentTestsAndTheDemo() {
         assertThat(config.mailGateway(props("log", "", ""), provider(null), profiles("dev"))).isInstanceOf(LogMailGateway.class);
         assertThat(config.mailGateway(props("LOG", "", ""), provider(null), profiles("test"))).isInstanceOf(LogMailGateway.class);
+        assertThat(config.mailGateway(props("log", "", ""), provider(null), profiles("demo"))).isInstanceOf(LogMailGateway.class);
         assertThatThrownBy(() -> config.mailGateway(props("log", "", ""), provider(null), profiles("prod")))
-                .isInstanceOf(IllegalStateException.class).hasMessageContaining("only allowed in the dev and test profiles");
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("only allowed in the dev, test and demo profiles");
         assertThatThrownBy(() -> config.mailGateway(props("log", "", ""), provider(null), profiles()))
                 .isInstanceOf(IllegalStateException.class);
     }

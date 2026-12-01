@@ -1,5 +1,7 @@
 # MealRelay
 
+[![CI](https://github.com/Karthikeya714/mealrelay/actions/workflows/ci.yml/badge.svg)](https://github.com/Karthikeya714/mealrelay/actions/workflows/ci.yml)
+
 **Rescue surplus food before it goes to waste.** MealRelay is a full-stack Java platform that connects food donors
 (restaurants, caterers, events) with verified recipient organizations (NGOs, shelters, community kitchens) and
 volunteers, so suitable surplus food is collected and delivered before its pickup deadline.
@@ -13,8 +15,9 @@ volunteers, so suitable surplus food is collected and delivered before its picku
 ## Contents
 
 [Screenshots](#screenshots) · [Features](#features) · [How it works](#how-it-works) · [Tech stack](#tech-stack) ·
-[Architecture](#architecture) · [Quick start](#quick-start) · [Configuration](#configuration) · [Testing](#testing-and-quality) ·
-[Security](#security) · [Documentation](#documentation) · [Roadmap](#roadmap) · [Known limitations](#known-limitations)
+[Architecture](#architecture) · [Data model](#data-model) · [Quick start](#quick-start) · [Configuration](#configuration) ·
+[API overview](#api-overview) · [Testing](#testing-and-quality) · [Security](#security) · [Deployment](docs/deployment.md) ·
+[Documentation](#documentation) · [Roadmap](#roadmap) · [Known limitations](#known-limitations)
 
 ## Screenshots
 
@@ -112,9 +115,15 @@ More: [register](docs/screenshots/02-register.png), [sign in](docs/screenshots/0
 A **modular monolith**: one deployable Spring Boot application, server-rendered pages, one PostgreSQL database.
 Package root: `com.mealrelay`.
 
-```
-Browser --> Controller --> Service --> Repository --> PostgreSQL
-              (view/DTO)   (rules, tx)   (JPA)
+```mermaid
+flowchart LR
+    B[Browser] -->|HTML forms, CSRF| C[Controllers]
+    C -->|DTOs| S[Services<br/>rules, authorization, transactions]
+    S --> R[Repositories<br/>Spring Data JPA]
+    R --> D[(PostgreSQL<br/>Flyway migrations)]
+    S -.-> M[Mail gateway<br/>smtp or log]
+    S -.-> G[Geocoding and routing<br/>OpenStreetMap, OSRM]
+    J[Scheduled jobs<br/>expiry, reminders, delivery] --> S
 ```
 
 | Package | Responsibility |
@@ -129,9 +138,25 @@ Browser --> Controller --> Service --> Repository --> PostgreSQL
 Design rules: constructor injection, server-side validation and authorization, Flyway for every schema change
 (`ddl-auto: validate`), secrets only from the environment.
 
-**Domain model:** User, Organization, FoodDonation, DonationReservation, PickupAssignment, DeliveryConfirmation,
-Notification, AuditLog (plus complaints, handover tokens and live locations). Full ER diagram, constraints and indexes:
-[docs/domain-model.md](docs/domain-model.md).
+### Data model
+
+```mermaid
+erDiagram
+    ORGANIZATION ||--o{ USER : "has members"
+    USER ||--o{ FOOD_DONATION : "donates"
+    FOOD_DONATION ||--o{ DONATION_RESERVATION : "is claimed by"
+    ORGANIZATION ||--o{ DONATION_RESERVATION : "holds"
+    DONATION_RESERVATION ||--o{ PICKUP_ASSIGNMENT : "is collected by"
+    PICKUP_ASSIGNMENT ||--o| DELIVERY_CONFIRMATION : "ends with"
+    PICKUP_ASSIGNMENT ||--o{ HANDOVER_TOKEN : "proves handover with"
+    PICKUP_ASSIGNMENT ||--o| VOLUNTEER_LOCATION : "latest position"
+    USER ||--o{ NOTIFICATION : "receives"
+    USER |o--o{ AUDIT_LOG : "acts in"
+    USER ||--o{ COMPLAINT : "raises"
+```
+
+Only one ACTIVE reservation per donation is allowed (a partial unique index), and failed or cancelled pickups are kept
+and can be reassigned. Every table, constraint and index is documented in [docs/domain-model.md](docs/domain-model.md).
 
 ### Concurrency: one winner
 
@@ -145,14 +170,30 @@ for one donation produce exactly one winner, and removing the protections makes 
 
 ## Quick start
 
-### Prerequisites
+### Fastest: Docker Compose
+
+Needs only Docker. It starts the application and its own PostgreSQL with **fictional demo data**:
+
+```
+cp .env.example .env            # Windows: copy .env.example .env
+# edit .env: set DB_PASSWORD and MEALRELAY_DEMO_PASSWORD (your own choices)
+docker compose up --build
+```
+
+Open http://localhost:8080 and sign in as `demo.admin@example.org` (other demo accounts and a 10-minute walkthrough:
+[docs/demo-script.md](docs/demo-script.md)). Stop with `docker compose down`; add `--volumes` to start over.
+Details, a production setup and hosting notes: [docs/deployment.md](docs/deployment.md).
+
+### Without Docker
+
+#### Prerequisites
 
 - **JDK 21 or newer.** Check `JAVA_HOME`; an older JDK fails with `release version 21 not supported`.
 - **PostgreSQL** with an empty database (default name `mealrelay`). Flyway creates every table on first start.
 - For tests: a second, disposable database (default `mealrelay_test`).
 - No Maven install needed; use `mvnw` / `mvnw.cmd`.
 
-### Configure
+#### Configure
 
 Secrets are never committed. Copy the example file and edit it:
 
@@ -164,7 +205,7 @@ cp .env.example .env        # macOS / Linux
 `.env` is git-ignored and read automatically when the app starts from the project root. Real environment variables
 work too. `DB_USERNAME`, `DB_PASSWORD`, `TEST_DB_USERNAME` and `TEST_DB_PASSWORD` have no defaults on purpose.
 
-### Run
+#### Run
 
 ```
 ./mvnw spring-boot:run          # macOS / Linux / Git Bash
@@ -173,14 +214,14 @@ mvnw.cmd spring-boot:run        # Windows
 
 Open http://localhost:8080/. A liveness check is at http://localhost:8080/health (it does not test the database).
 
-### First administrator (development only)
+#### First administrator (development only)
 
 ADMIN accounts can never be created through the public registration page. For a local admin, set `DEV_ADMIN_EMAIL` and
 `DEV_ADMIN_PASSWORD` (your own choice, at least 8 characters) in `.env`. The `dev` profile creates that admin on startup
 if the address is unused and marks it e-mail-verified. Nothing is hardcoded and the password is never logged. A
-production admin procedure is a Phase 10 task.
+production procedure is in [docs/deployment.md](docs/deployment.md#the-first-administrator).
 
-### Try the whole flow
+#### Try the whole flow
 
 Register a donor, a recipient and a volunteer, then sign in as the admin and verify the recipient organization. In
 `dev` the confirmation e-mails (with their links) are printed in the console, so new accounts can be confirmed without
@@ -198,9 +239,11 @@ a mail server.
 | `MEALRELAY_PUBLIC_BASE_URL` | Address people use; all e-mail links are built from it, never from the request |
 | `MEALRELAY_PICKUPS_PUBLIC_BASE_URL` | Address a phone can reach, for the delivery QR code |
 | `MEALRELAY_MFA_KEY` | Base64 of 32 random bytes; encrypts authenticator secrets. Without it two-factor sign-in is off |
+| `MEALRELAY_ADMIN_EMAIL`, `MEALRELAY_ADMIN_PASSWORD` | `prod` only: create the first administrator once, then remove the password |
+| `MEALRELAY_DEMO_PASSWORD` | `demo` only: password of the fictional demo accounts |
 
-Every variable is listed in [.env.example](.env.example). Profiles: `dev` (default, local database, template caching
-off) and `test` (a separate disposable database).
+Every variable is listed in [.env.example](.env.example). Profiles: `dev` (default, local development), `demo` (sample data, Docker Compose), `prod` (real deployment) and `test`
+(a separate disposable database); see [docs/deployment.md](docs/deployment.md).
 
 ## Testing and quality
 
@@ -208,11 +251,11 @@ off) and `test` (a separate disposable database).
 ./mvnw verify
 ```
 
-- **856 automated tests**, run against a real PostgreSQL (not an in-memory database) so constraints, partial unique
+- **869 automated tests**, run against a real PostgreSQL (not an in-memory database) so constraints, partial unique
   indexes and column types behave as in production.
 - Real-thread **concurrency tests** for reservations and pickups.
 - **Security tests** that discover every route automatically and check anonymous, wrong-role and wrong-owner access.
-- JaCoCo coverage about **96 % of instructions** (report in `target/site/jacoco`).
+- JaCoCo coverage about **96 % of instructions**, 87 % of branches (report in `target/site/jacoco`).
 - Set `TEST_DB_USERNAME` / `TEST_DB_PASSWORD` (and `TEST_DB_URL` if needed) first. Testcontainers is not used because
   no container engine was available on the development machine.
 
@@ -235,6 +278,26 @@ Full report and findings: [docs/security-and-testing.md](docs/security-and-testi
 
 Details: [docs/account-security.md](docs/account-security.md).
 
+## API overview
+
+MealRelay is a server-rendered web application: the pages are the interface, and nearly every route returns HTML or
+redirects. There is no public JSON API. Every `POST` needs a CSRF token and, except for sign-in and registration, a
+signed-in user of the right role.
+
+| Area | Routes (prefix) | Who | What |
+| --- | --- | --- | --- |
+| Public | `/`, `/register`, `/login`, `/forgot-password`, `/reset-password`, `/verify-email`, `/health` | anyone | Landing page, sign-up, sign-in, account recovery, liveness check |
+| Sign-in step two | `/login/mfa` | half-signed-in user | Authenticator or recovery code |
+| Account | `/dashboard`, `/account/security`, `/notifications`, `/activity`, `/complaints` | any signed-in user | Role redirect, two-factor settings, notification center, personal history, complaints |
+| Donor | `/donor/home`, `/donor/donations[/new\|/{id}]` and `publish`, `cancel`, release | donor | Create, edit, publish and cancel listings |
+| Recipient | `/recipient/home`, `/recipient/donations[/{id}]`, `/recipient/reservations[/{id}]`, `/recipient/profile`, `/recipient/scan`, `/recipient/handover`, `/recipient/pickups/{id}/track` | verified recipient | Matching, reserving, self-collection, delivery confirmation, tracking |
+| Volunteer | `/volunteer/home`, `/volunteer/tasks`, `/volunteer/assignments[/{id}]` and `accept`, `picked-up`, `handover-code`, `cancel`, `fail`, `location` | volunteer | Pickup board and the delivery lifecycle |
+| Admin | `/admin/home`, `/admin/organizations`, `/admin/users`, `/admin/complaints`, `/admin/deliveries`, `/admin/audit` | administrator | Verification, suspension, review, analytics, audit |
+
+The few JSON responses are `GET /health`, `GET /recipient/pickups/{id}/track/position` (the volunteer's latest position
+and estimate, polled by the tracking page) and the volunteer's `POST .../location` calls. Access rules for every route
+are checked by automatic tests; see [docs/security-and-testing.md](docs/security-and-testing.md).
+
 ## Documentation
 
 | Topic | File |
@@ -248,6 +311,8 @@ Details: [docs/account-security.md](docs/account-security.md).
 | Analytics and administration | [docs/analytics.md](docs/analytics.md) |
 | Live tracking | [docs/tracking.md](docs/tracking.md) |
 | Account security | [docs/account-security.md](docs/account-security.md) |
+| Running, deploying and hosting | [docs/deployment.md](docs/deployment.md) |
+| Demonstration script | [docs/demo-script.md](docs/demo-script.md) |
 | Security review and test report | [docs/security-and-testing.md](docs/security-and-testing.md) |
 | Phase-by-phase plan | [MealRelay_Phase_Wise_Development_Plan.md](MealRelay_Phase_Wise_Development_Plan.md) |
 
@@ -255,17 +320,20 @@ Database changes: add a new `src/main/resources/db/migration/V<n>__description.s
 
 ## Roadmap
 
-0 setup, 1 domain model, 2 authentication and verification, 3 donation management, 4 matching, 5 reservations and
-concurrency, 6 pickup and delivery, 7 notifications and expiry, 8 analytics and administration, 8.5 live tracking,
-9 hardening, 9.5 account security: **all done**. **10 release** (Docker, CI, deployment, production admin procedure)
-is next.
+Phases 0 to 10 are **done**: setup, domain model, authentication and verification, donation management, matching,
+reservations and concurrency, pickup and delivery, notifications and expiry, analytics and administration, live
+tracking (8.5), hardening, account security (9.5), and the portfolio release (Docker, CI, demo data, deployment guide).
+
+Still open and not code: a hosted deployment, and the real-world validation in the plan (talking to donors and
+recipient organizations and running a small pilot). No adoption or impact numbers exist, and none are claimed.
 
 ## Known limitations
 
 Honest list of what is **not** done or **not** verified. The per-phase detail is in the `docs/` files above.
 
 **Not built yet**
-- No Docker, CI or deployment setup (Phase 10).
+- Not deployed to a hosting platform, and the GitHub Actions workflow has not yet been seen running on GitHub (it was
+  written from commands run by hand; see [docs/deployment.md](docs/deployment.md#5-what-was-verified)).
 - No limit on wrong passwords at sign-in and no CAPTCHA (wrong two-factor codes are limited).
 - No e-mail change, no "change password" page for signed-in users, no admin page to reset someone's two-factor
   sign-in, and nothing forces two-factor sign-in, not even for administrators.

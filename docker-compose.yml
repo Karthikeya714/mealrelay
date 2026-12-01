@@ -1,0 +1,58 @@
+# MealRelay with its own PostgreSQL, for trying the application on one machine.
+#
+#   1. copy .env.example .env      (then set DB_PASSWORD and MEALRELAY_DEMO_PASSWORD)
+#   2. docker compose up --build
+#   3. open http://localhost:8080  (or APP_PORT) and sign in as demo.admin@example.org
+#
+# The default profile is "demo": fictional sample data, and e-mail links printed in the log instead of being sent.
+# It is for evaluation only. For a real deployment see docs/deployment.md (MEALRELAY_PROFILE=prod).
+name: mealrelay
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: mealrelay
+      POSTGRES_USER: ${DB_USERNAME:?Set DB_USERNAME in .env}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+    volumes:
+      - mealrelay-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d mealrelay"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    # No "ports": the database is reachable only from the application container.
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${APP_PORT:-8080}:8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: ${MEALRELAY_PROFILE:-demo}
+      DB_URL: jdbc:postgresql://db:5432/mealrelay
+      DB_USERNAME: ${DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD}
+      APP_TIME_ZONE: ${APP_TIME_ZONE:-UTC}
+      # demo profile: password of the fictional accounts. prod profile: first administrator, used once.
+      MEALRELAY_DEMO_PASSWORD: ${MEALRELAY_DEMO_PASSWORD:-}
+      MEALRELAY_ADMIN_EMAIL: ${MEALRELAY_ADMIN_EMAIL:-}
+      MEALRELAY_ADMIN_PASSWORD: ${MEALRELAY_ADMIN_PASSWORD:-}
+      # Plain http://localhost cannot send Secure cookies. Use true behind HTTPS.
+      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
+      MEALRELAY_MAIL_MODE: ${MEALRELAY_MAIL_MODE:-log}
+      MEALRELAY_MAIL_FROM: ${MEALRELAY_MAIL_FROM:-}
+      MEALRELAY_PUBLIC_BASE_URL: ${MEALRELAY_PUBLIC_BASE_URL:-http://localhost:${APP_PORT:-8080}}
+      MEALRELAY_PICKUPS_PUBLIC_BASE_URL: ${MEALRELAY_PICKUPS_PUBLIC_BASE_URL:-}
+      MEALRELAY_MFA_KEY: ${MEALRELAY_MFA_KEY:-}
+      SPRING_MAIL_HOST: ${SPRING_MAIL_HOST:-}
+      SPRING_MAIL_PORT: ${SPRING_MAIL_PORT:-587}
+      SPRING_MAIL_USERNAME: ${SPRING_MAIL_USERNAME:-}
+      SPRING_MAIL_PASSWORD: ${SPRING_MAIL_PASSWORD:-}
+    restart: unless-stopped
+
+volumes:
+  mealrelay-data:

@@ -20,9 +20,9 @@ public class MailConfig {
         String mode = properties.mode().trim().toLowerCase(Locale.ROOT);
         switch (mode) {
             case "log":
-                if (!environment.acceptsProfiles(Profiles.of("dev", "test"))) {
+                if (!environment.acceptsProfiles(Profiles.of("dev", "test", "demo"))) {
                     throw new IllegalStateException("mealrelay.mail.mode=log writes one-time links to the log and is only "
-                            + "allowed in the dev and test profiles. Use mode=smtp.");
+                            + "allowed in the dev, test and demo profiles. Use mode=smtp.");
                 }
                 return new LogMailGateway();
             case "smtp":
